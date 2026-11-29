@@ -28,9 +28,9 @@ const CafeteriaMap = dynamic(() => import('@/components/CafeteriaMap'), {
   ),
 });
 
-// 와이어프레임 지정 3대 식당 (글빌 식당이 첫 페이지/기본)
+// 동서대학교 3대 식당
 const RESTAURANTS: { id: RestaurantType; label: string; badge?: string }[] = [
-  { id: '글빌 식당', label: '글빌 식당', badge: '첫 페이지' },
+  { id: '글빌 식당', label: '글빌 식당' },
   { id: '스플 식당', label: '스플 식당' },
   { id: '경영 식당', label: '경영 식당' },
 ];
@@ -185,17 +185,11 @@ export default function CafeteriaPage() {
 
       {/* 학식 페이지 본문 (스크롤 기능 포함, 화이트&버건디) */}
       <div className="p-4 space-y-4 max-w-[480px] mx-auto w-full">
-        {/* ===================== 1. 각 식당 별 지도 이미지 (식당 클릭 시 이동) ===================== */}
+        {/* ===================== 1. 각 식당 별 지도 이미지 ===================== */}
         <section>
           <CafeteriaMap
             selectedRestaurant={selectedRestaurant}
-            onSelectRestaurant={(rest) => {
-              setSelectedRestaurant(rest);
-              document.getElementById('restaurant-menu-section')?.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start',
-              });
-            }}
+            onSelectRestaurant={(rest) => setSelectedRestaurant(rest)}
           />
         </section>
 
