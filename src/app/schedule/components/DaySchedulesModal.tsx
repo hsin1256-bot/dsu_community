@@ -3,7 +3,7 @@
 import React from 'react';
 import { X, Calendar, ChevronRight, Plus } from 'lucide-react';
 import { CustomSchedule } from '../types';
-import { getScheduleColor, getScheduleKind, getScheduleKindLabel, formatKoreanDateWithWeekday } from '../utils';
+import { getScheduleColor, getScheduleKind, getScheduleKindLabel, formatKoreanDateWithWeekday, KIND_THEME_COLORS } from '../utils';
 import ScheduleTypeIcon from './ScheduleTypeIcon';
 
 interface DaySchedulesModalProps {
@@ -32,9 +32,9 @@ export default function DaySchedulesModal({
   const personalList = schedules.filter((s) => getScheduleKind(s) === 'personal');
 
   const sections = [
-    { kind: 'bookmark' as const, label: '북마크 일정', list: bookmarkList, color: '#0080FF' },
-    { kind: 'academic' as const, label: '학사일정', list: academicList, color: '#9A25E2' },
-    { kind: 'personal' as const, label: '개인일정', list: personalList, color: '#52C41A' },
+    { kind: 'bookmark' as const, label: '북마크 일정', list: bookmarkList, color: KIND_THEME_COLORS.bookmark },
+    { kind: 'academic' as const, label: '학사일정', list: academicList, color: KIND_THEME_COLORS.academic },
+    { kind: 'personal' as const, label: '개인일정', list: personalList, color: KIND_THEME_COLORS.personal },
   ].filter((sec) => sec.list.length > 0);
 
   return (

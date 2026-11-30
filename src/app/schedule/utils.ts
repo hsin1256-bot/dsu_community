@@ -62,8 +62,10 @@ export const SCHEDULE_COLOR_PALETTE = [
 ];
 
 export function getScheduleColor(schedule: CustomSchedule): string {
-  if (schedule.color) return schedule.color;
   const kind = getScheduleKind(schedule);
+  // 북마크 일정은 범례와 같은 색으로 고정 (예전에 주황색으로 저장된 일정 포함)
+  if (kind === 'bookmark') return KIND_THEME_COLORS.bookmark;
+  if (schedule.color) return schedule.color;
   return KIND_THEME_COLORS[kind];
 }
 

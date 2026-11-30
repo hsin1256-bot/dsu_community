@@ -1,6 +1,7 @@
 'use client';
 
 import { Notice } from '@/types';
+import { todayKST } from '@/lib/date-kst';
 
 const STORAGE_KEY = 'dsu_bookmarked_notices';
 const PERSONAL_SCHEDULES_KEY = 'dsu_personal_schedules';
@@ -20,19 +21,14 @@ export function isNoticeBookmarked(id: string): boolean {
   return ids.includes(id);
 }
 
-/** 날짜 문자열 정규화 (YYYY-MM-DD) */
-function normalizeDateStr(d?: string): string {
-  if (!d) return new Date().toISOString().slice(0, 10);
-  const clean = d.trim().replace(/\./g, '-');
-  if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
-  const parts = clean.split('-');
-  if (parts.length === 3) {
-    const y = parts[0].length === 2 ? `20${parts[0]}` : parts[0];
-    const m = parts[1].padStart(2, '0');
-    const day = parts[2].padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
-  return new Date().toISOString().slice(0, 10);
+/** 'YYYY-MM-DD', 'YYYY.MM.DD', 'YY.MM.DD' → 'YYYY-MM-DD' (알 수 없는 형식이면 null) */
+function normalizeDateStr(d?: string | null): string | null {
+  if (!d) return null;
+  const parts = d.trim().split(/[.\-/]/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length !== 3 || !parts.every((p) => /^\d+$/.test(p))) return null;
+  const y = parts[0].length === 2 ? `20${parts[0]}` : parts[0];
+  const result = `${y}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+  return /^\d{4}-\d{2}-\d{2}$/.test(result) ? result : null;
 }
 
 /**
@@ -75,16 +71,19 @@ export function toggleNoticeBookmark(
     }
 
     if (nowBookmarked) {
-      // 북마크 추가: 캘린더에 일정 자동 등록
-      const eventDate = normalizeDateStr(notice?.aiDeadline || notice?.date);
+      // 북마크 추가: 마감일이 있으면 마감일, 없으면 게시일에 일정 등록 (날짜는 한국 시간 기준)
+      const deadline = normalizeDateStr(notice?.aiDeadline);
+      const posted = normalizeDateStr(notice?.date);
+      const eventDate = deadline || posted || todayKST();
+      const dateLabel = deadline ? `마감일: ${deadline}` : `게시일: ${posted || eventDate} (마감일 정보 없음)`;
       const newSchedule = {
         id: scheduleId,
         title: `[공지] ${notice?.title || '북마크한 공지사항'}`,
         startDate: eventDate,
         endDate: eventDate,
-        category: notice?.category || '공지 북마크',
-        color: '#FF9500', // 북마크 공지 전용 오렌지 포인트 컬러
-        memo: `공지사항 제목: ${notice?.title || ''}\n카테고리: ${notice?.category || '공지'}\n등록일: ${notice?.date || eventDate}${notice?.aiDeadline ? `\n마감일: ${notice.aiDeadline}` : ''}\n바로가기: /notices/${id}`,
+        category: '공지 북마크',
+        // color 는 저장하지 않음 → 캘린더가 '북마크 일정' 색(파랑)으로 표시
+        memo: `카테고리: ${notice?.category || '공지'}\n${dateLabel}`,
         isAllDay: true,
       };
 
