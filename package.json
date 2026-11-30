@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "sync:local": "node scripts/run-sync.mjs"
+    "sync:local": "node scripts/run-sync.mjs",
+    "sync:gv": "tsx scripts/sync-gv-menu.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
@@ -31,6 +32,7 @@
     "autoprefixer": "^10.6.1",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.13",
+    "tsx": "^4.19.2",
     "typescript": "^5.6.2"
   }
 }

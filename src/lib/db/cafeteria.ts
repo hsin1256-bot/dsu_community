@@ -118,6 +118,7 @@ export async function getCafeteriaMenus(
     let menuQuery = supabase
       .from('cafeteria_menus')
       .select('*')
+      .eq('is_active', true) // 지난주 글빌 메뉴 등 숨긴 메뉴 제외
       .order('sort_order', { ascending: true });
 
     if (restaurant) menuQuery = menuQuery.eq('restaurant', restaurant);

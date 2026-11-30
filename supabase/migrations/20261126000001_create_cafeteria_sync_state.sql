@@ -1,7 +1,7 @@
 -- ============================================================================
--- Migration 06: 글빌 식당 자동 크롤링 동기화 상태 관리 테이블
--- - 매주 금요일(12:00~15:00) 기숙사 식단표 이미지 URL 변경 여부를 감지하여
---   새 이미지가 올라왔을 때만 자동으로 파싱 후 cafeteria_menus 를 갱신
+-- 글빌 식당 주간식단표 자동 동기화 (src/lib/gv-menu-sync.ts)
+-- 1) cafeteria_sync_state: 마지막으로 반영한 식단표 이미지 URL → 같으면 다시 파싱하지 않음
+-- 2) cafeteria_menus.is_active: 지난주 메뉴는 삭제하지 않고 숨김 (리뷰·월간 평점 유지)
 -- ============================================================================
 
 create table if not exists public.cafeteria_sync_state (
@@ -12,10 +12,11 @@ create table if not exists public.cafeteria_sync_state (
   last_synced_at timestamptz not null default now()
 );
 
--- 조회는 공개 허용, 쓰기는 서버(service_role) 전용
-grant select on table public.cafeteria_sync_state to anon, authenticated;
-
 alter table public.cafeteria_sync_state enable row level security;
+
+-- 조회는 공개, 쓰기는 서버(service_role) 전용
+grant select on table public.cafeteria_sync_state to anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on table public.cafeteria_sync_state from anon, authenticated;
 
 create policy "cafeteria_sync_state_select_public"
   on public.cafeteria_sync_state
@@ -23,16 +24,13 @@ create policy "cafeteria_sync_state_select_public"
   to anon, authenticated
   using (true);
 
-insert into public.cafeteria_sync_state (restaurant, source_url, last_image_url, period)
-values (
-  '글빌 식당',
-  'https://uni.dongseo.ac.kr/dormitory/index.php?pCode=MN5000024',
-  'https://uni.dongseo.ac.kr/_Data/SiteFiles/dormitory/096a3dacf6f17eb25660bcdc2c37fc61.png',
-  '11월 16일(월) ~ 11월 20일(금)'
-)
-on conflict (restaurant) do update
-set
-  source_url = excluded.source_url,
-  last_image_url = excluded.last_image_url,
-  period = excluded.period,
-  last_synced_at = now();
+-- 처음 한 번은 반드시 파싱하도록 last_image_url 은 비워 둠
+insert into public.cafeteria_sync_state (restaurant, source_url)
+values ('글빌 식당', 'https://uni.dongseo.ac.kr/dormitory/index.php?pCode=MN5000024')
+on conflict (restaurant) do nothing;
+
+alter table public.cafeteria_menus
+  add column if not exists is_active boolean not null default true;
+
+create index if not exists cafeteria_menus_restaurant_active_idx
+  on public.cafeteria_menus (restaurant, is_active, sort_order);

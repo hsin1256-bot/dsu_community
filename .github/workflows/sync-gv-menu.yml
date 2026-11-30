@@ -1,49 +1,53 @@
 name: Sync Global Village Weekly Menu
 
+# 학생생활관 주간식단표 이미지 → Gemini 파싱 → Supabase (src/lib/gv-menu-sync.ts)
+# 이미지가 지난번과 같으면 Gemini 를 호출하지 않고 바로 끝납니다.
+# 필요한 저장소 Secrets: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
+#                        SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY
 on:
   schedule:
-    # 매주 금요일 KST 12:30, 14:00, 15:30 (UTC 03:30, 05:00, 06:30) 자동 크롤링
+    # 금요일 KST 12:30 / 14:00 / 15:30 (새 식단표 게시 시간대)
     - cron: '30 3 * * 5'
     - cron: '0 5 * * 5'
     - cron: '30 6 * * 5'
-  push:
-    branches:
-      - cafeteria
-    paths:
-      - '.github/workflows/sync-gv-menu.yml'
-      - 'scripts/crawl-gv-menu.mjs'
+    # 월요일 KST 08:00 (금요일에 못 올라왔을 때 대비)
+    - cron: '0 23 * * 0'
   workflow_dispatch:
     inputs:
       force:
-        description: '이미지가 같아도 강제로 다시 파싱 및 DB 업데이트'
+        description: '이미지가 같아도 다시 파싱해서 DB 업데이트'
         required: false
-        default: 'false'
+        default: false
         type: boolean
+
+concurrency:
+  group: gv-menu-sync
+  cancel-in-progress: false
 
 jobs:
   sync-gv-menu:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
 
-      - name: Install dependencies
-        run: npm ci
+      - run: npm ci
 
-      - name: Crawl GV menu image and update Supabase DB directly
+      - name: Sync GV menu
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORCE: ${{ inputs.force }}
         run: |
-          if [ "${{ inputs.force }}" = "true" ]; then
-            node scripts/crawl-gv-menu.mjs --force
+          if [ "$FORCE" = "true" ]; then
+            npm run sync:gv -- --force
           else
-            node scripts/crawl-gv-menu.mjs
+            npm run sync:gv
           fi
