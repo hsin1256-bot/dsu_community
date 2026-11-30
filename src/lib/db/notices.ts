@@ -100,6 +100,11 @@ export async function getNoticesFromDB(
 
   const { data, error, count } = await qb;
   if (error) {
+    // 마지막 페이지를 넘긴 요청 (PostgREST 416) → 오류가 아니라 빈 페이지 + 전체 개수
+    if (error.code === 'PGRST103' && page > 1) {
+      const { total } = await getNoticesFromDB({ category, query, page: 1, pageSize: 1 });
+      return { data: [], total };
+    }
     console.error('[notices] list error:', error.message);
     throw new Error('공지 목록을 불러오지 못했습니다.');
   }
