@@ -9,6 +9,8 @@
 | 05 | `20261123000005_create_review_photos_storage.sql` | 리뷰 사진 버킷 |
 | 06 | `20261124000001_create_notices_and_schedules.sql` | 공지·학사일정 (읽기 전용 공개) |
 | 07 | `20261124000002_server_only_review_writes.sql` | 리뷰·신고·사진 생성은 서버(service_role) 전용 |
+| 08 | `20261124000003_create_feedback.sql` | 문의 및 피드백 (서버 전용 쓰기) |
+| 09 | `20261126000001_create_cafeteria_sync_state.sql` | 글빌 식단표 동기화 상태, `cafeteria_menus.is_active` |
 
 ## 권한 원칙
 - **anon / authenticated**: 모든 테이블 읽기만. 직접 INSERT 불가.
@@ -21,3 +23,7 @@
 - 01~07 을 적용했고, 04·07 의 `drop policy` 는 확인 절차 때문에
   같은 효과의 `alter policy ... using (false) / with check (false)` 로 적용했습니다.
   (정책 이름이 남아 있지만 항상 거부합니다)
+
+## 적용 기록 — 2026-12-01
+- 09 `20261126000001_create_cafeteria_sync_state.sql` 적용 (테이블·컬럼 추가만, 기존 데이터 변경 없음).
+  기존 메뉴 181개는 모두 `is_active = true`.

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
 import { runNoticeSync } from '@/lib/notice-pipeline';
 import { runScheduleSync } from '@/lib/schedule-sync';
 import { isSyncableCategory, SYNCABLE_CATEGORIES } from '@/lib/dsu/notice-crawler';
 import { getSupabaseAdmin } from '@/lib/supabase-client';
+import { isCronAuthorized } from '@/lib/cron-auth';
 
 /**
  * 예약 동기화 엔드포인트 (GitHub Actions / Vercel Cron 에서 호출)
@@ -17,17 +17,8 @@ import { getSupabaseAdmin } from '@/lib/supabase-client';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-function isAuthorized(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  const header = req.headers.get('authorization') || '';
-  if (!secret || !header.toLowerCase().startsWith('bearer ')) return false;
-  const a = Buffer.from(header.slice(7).trim());
-  const b = Buffer.from(secret);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 async function handle(req: NextRequest) {
-  if (!isAuthorized(req)) {
+  if (!isCronAuthorized(req)) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 

@@ -66,6 +66,13 @@ npm run sync:local -- schedules # 학사일정만
 ```
 배포 환경에서는 GitHub Actions가 자동으로 실행합니다 (공지: 평일 9~18시 매시, 학사일정: 매일 03:30).
 
+글빌 식당 주간식단표는 따로 동기화합니다 (서버 키 + `GEMINI_API_KEY` 필요, 개발 서버 없이 실행 가능).
+```bash
+npx tsx --env-file=.env.local scripts/sync-gv-menu.ts           # 새 식단표가 있을 때만 반영
+npx tsx --env-file=.env.local scripts/sync-gv-menu.ts --force   # 강제로 다시 반영
+```
+GitHub Actions가 금요일 오후와 월요일 아침에 자동 실행합니다.
+
 ### 자주 묻는 문제
 **먼저 http://localhost:3000/api/health 를 열어 보세요.** 어느 Supabase 프로젝트에 연결됐는지, 테이블별 데이터 수, 문제 원인을 알려줍니다 (개발 서버에서만 동작).
 
