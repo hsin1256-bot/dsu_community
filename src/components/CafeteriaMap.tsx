@@ -38,7 +38,7 @@ export const DSU_RESTAURANTS: BuildingInfo[] = [
     id: '스플 식당',
     name: '스튜던트플라자 식당',
     buildingName: '스튜던트플라자 (24번 건물)',
-    floor: '지상 2층',
+    floor: '지상 1층',
     lat: 35.145665,
     lng: 129.009589,
   },
