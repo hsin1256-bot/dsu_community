@@ -1,29 +1,72 @@
 import { CustomSchedule } from './types';
 
-// 🎨 동일한 일정끼리 헷갈리지 않게 고유 색상을 매칭하는 컬러 팔레트 & 헬퍼 함수
+// 🎨 일정 유형 분류: 북마크 일정, 학사일정, 개인일정
+export type ScheduleKind = 'bookmark' | 'academic' | 'personal';
+
+export function getScheduleKind(schedule: CustomSchedule): ScheduleKind {
+  if (schedule.id.startsWith('personal-bookmark-') || schedule.category === '공지 북마크') {
+    return 'bookmark';
+  }
+  if (schedule.id.startsWith('personal-')) {
+    return 'personal';
+  }
+  return 'academic';
+}
+
+/**
+ * 🏷️ 일정 종류별 이모티콘 매핑
+ * - 북마크 일정: 🔖 (Bookmark Ribbon)
+ * - 학사일정: 🎓 (Graduation Cap)
+ * - 개인일정: 👤 (Person Profile)
+ */
+export function getScheduleEmoji(schedule: CustomSchedule): string {
+  const kind = getScheduleKind(schedule);
+  switch (kind) {
+    case 'bookmark':
+      return '🔖';
+    case 'academic':
+      return '🎓';
+    case 'personal':
+      return '👤';
+  }
+}
+
+export function getScheduleKindLabel(schedule: CustomSchedule): string {
+  const kind = getScheduleKind(schedule);
+  switch (kind) {
+    case 'bookmark':
+      return '북마크 일정';
+    case 'academic':
+      return '학사일정';
+    case 'personal':
+      return '개인일정';
+  }
+}
+
+// 🎨 유형별 기본 테마 컬러 (업로드된 디자인 기준: 북마크-파랑, 학사-보라, 개인-초록)
+export const KIND_THEME_COLORS = {
+  bookmark: '#0080FF', // 파란색 (북마크 일정)
+  academic: '#9A25E2', // 보라색 (학사일정)
+  personal: '#52C41A', // 초록색 (개인일정)
+};
+
 export const SCHEDULE_COLOR_PALETTE = [
+  '#0080FF', // Blue
+  '#9A25E2', // Purple
+  '#52C41A', // Green
   '#9E1B32', // Dongseo Burgundy
-  '#007AFF', // Blue
-  '#34C759', // Green
   '#FF9500', // Orange
-  '#5856D6', // Indigo / Purple
-  '#AF52DE', // Violet
   '#00C7BE', // Teal
   '#FF2D55', // Pink
   '#5AC8FA', // Sky Blue
-  '#E056FD', // Orchid
 ];
 
 export function getScheduleColor(schedule: CustomSchedule): string {
+  const kind = getScheduleKind(schedule);
+  // 북마크 일정은 범례와 같은 색으로 고정 (예전에 주황색으로 저장된 일정 포함)
+  if (kind === 'bookmark') return KIND_THEME_COLORS.bookmark;
   if (schedule.color) return schedule.color;
-  // 제목 기반 해시 코드로 동일한 일정은 캘린더 전체에서 동일한 고유 색상 유지
-  let hash = 0;
-  for (let i = 0; i < schedule.title.length; i++) {
-    hash = (hash << 5) - hash + schedule.title.charCodeAt(i);
-    hash |= 0;
-  }
-  const colorIndex = Math.abs(hash) % SCHEDULE_COLOR_PALETTE.length;
-  return SCHEDULE_COLOR_PALETTE[colorIndex];
+  return KIND_THEME_COLORS[kind];
 }
 
 // "13:00" -> { ampm: '오후', hour: 1, minute: '00' }
@@ -55,6 +98,14 @@ export function formatKoreanDateDisplay(dateStr: string) {
   return `${y}. ${parseInt(m, 10)}. ${parseInt(d, 10)}.`;
 }
 
+export function formatKoreanDateWithWeekday(dateStr: string) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+  const dayName = weekdays[date.getDay()];
+  return `${y}년 ${m}월 ${d}일 (${dayName})`;
+}
+
 export function formatDate(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -72,13 +123,14 @@ export function shiftDateByMonth(dateStr: string, monthDelta: number): string {
 }
 
 // 📅 특정 날짜에 해당하는 일정 필터링
-// (3일 이상 이어지는 긴 일정도 중간 날짜 클릭 시 정상적으로 조회되도록 기간 내 날짜 모두 포함)
+// (캘린더에는 첫일(시작일)과 마지막 일(종료일)만 표시)
 export function filterSchedulesForDate(dateStr: string, schedules: CustomSchedule[]) {
   return schedules.filter((s) => {
-    if (s.startDate === s.endDate) {
+    const fixedEndDate = s.endDate && s.endDate >= s.startDate ? s.endDate : s.startDate;
+    if (s.startDate === fixedEndDate) {
       return dateStr === s.startDate;
     }
-    const fixedEndDate = s.endDate >= s.startDate ? s.endDate : s.startDate;
-    return dateStr >= s.startDate && dateStr <= fixedEndDate;
+    // 첫일과 마지막 일만 일정에 표시
+    return dateStr === s.startDate || dateStr === fixedEndDate;
   });
 }
