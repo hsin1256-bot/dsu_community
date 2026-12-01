@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "sync:local": "node scripts/run-sync.mjs",
+    "sync:local": "tsx scripts/sync-dsu.ts",
     "sync:gv": "tsx scripts/sync-gv-menu.ts"
   },
   "dependencies": {

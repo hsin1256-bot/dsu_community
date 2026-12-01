@@ -1,9 +1,8 @@
 name: Sync DSU data
 
-# 학교 사이트 → Supabase 동기화 (배포된 앱의 /api/sync 호출)
-# 필요한 저장소 Secrets:
-#   SYNC_BASE_URL  예) https://dsu-community.vercel.app
-#   CRON_SECRET    Vercel 환경 변수 CRON_SECRET 과 같은 값
+# 학교 사이트 → Supabase 동기화 (scripts/sync-dsu.ts 를 GitHub 서버에서 직접 실행, 배포 불필요)
+# 필요한 저장소 Secrets: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
+#                        SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY(선택: AI 요약)
 on:
   schedule:
     - cron: '0 0-9 * * 1-5'   # 평일 KST 09:00~18:00 매시 정각: 공지
@@ -12,6 +11,8 @@ on:
     inputs:
       job:
         description: 'all | notices | schedules'
+        type: choice
+        options: [all, notices, schedules]
         default: all
 
 concurrency:
@@ -21,33 +22,36 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Choose job
         id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_JOB: ${{ inputs.job }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "job=${{ github.event.inputs.job }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "30 18 * * *" ]; then
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "job=$INPUT_JOB" >> "$GITHUB_OUTPUT"
+          elif [ "$SCHEDULE" = "30 18 * * *" ]; then
             echo "job=schedules" >> "$GITHUB_OUTPUT"
           else
             echo "job=notices" >> "$GITHUB_OUTPUT"
           fi
-      - name: Call /api/sync
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Sync
         env:
-          SYNC_BASE_URL: ${{ secrets.SYNC_BASE_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          if [ -z "$SYNC_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "::warning::SYNC_BASE_URL / CRON_SECRET secret 이 설정되지 않아 건너뜁니다."
-            exit 0
-          fi
-          status=$(curl -sS -o body.json -w '%{http_code}' --max-time 120 \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            "$SYNC_BASE_URL/api/sync?job=${{ steps.pick.outputs.job }}")
-          cat body.json
-          echo
-          if [ "$status" != "200" ]; then
-            echo "::error::동기화 응답 HTTP $status (일부 실패 시 207)"
-            exit 1
-          fi
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npm run sync:local -- "${{ steps.pick.outputs.job }}"

@@ -47,7 +47,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 같은 화면의 **Publishable key** (`sb_publishable_…`) | 항상 |
 | `SUPABASE_SERVICE_ROLE_KEY` | 같은 화면의 **Secret key** (`sb_secret_…`) | 리뷰·피드백 저장, 동기화 |
 | `GEMINI_API_KEY` | Google AI Studio | 공지 AI 요약 (없으면 원문만 표시) |
-| `CRON_SECRET` | 아무 긴 문자열 | 동기화 실행 |
+| `CRON_SECRET` | 아무 긴 문자열 | 배포 후 `/api/sync` 호출 (로컬·Actions 동기화에는 불필요) |
 
 > ⚠️ `.env.local`은 git에 올라가지 않습니다. Secret key는 채팅·GitHub에 붙여 넣지 말고, `NEXT_PUBLIC_`을 붙이지 마세요.
 
@@ -57,21 +57,19 @@ npm run dev
 ```
 브라우저에서 http://localhost:3000 을 열고, 개발자 도구(F12)의 모바일 화면 모드로 보면 실제 앱처럼 보입니다.
 
-### 5. (필요할 때) 공지·학사일정 가져오기
-화면은 DB만 읽습니다. DB가 비어 있거나 최신 내용을 바로 보고 싶으면, **개발 서버를 켠 상태에서** 다른 터미널에서 실행합니다.
+### 5. (필요할 때) 공지·학사일정·글빌 식단 가져오기
+화면은 DB만 읽습니다. 평소에는 **GitHub Actions가 자동으로** 채우므로 할 일이 없습니다.
+- 공지: 평일 9~18시 매시 / 학사일정: 매일 03:30 (`Sync DSU data`)
+- 글빌 식단: 금요일 오후, 월요일 아침 (`Sync Global Village Weekly Menu`)
+- 바로 갱신하려면 GitHub → Actions → 워크플로 선택 → **Run workflow**
+
+내 컴퓨터에서 직접 돌리려면 `.env.local`에 Secret key가 있어야 합니다 (개발 서버는 켜지 않아도 됨).
 ```bash
 npm run sync:local              # 공지 + 학사일정
 npm run sync:local -- notices   # 공지만
 npm run sync:local -- schedules # 학사일정만
+npm run sync:gv                 # 글빌 식단 (GEMINI_API_KEY 필요, -- --force 로 강제)
 ```
-배포 환경에서는 GitHub Actions가 자동으로 실행합니다 (공지: 평일 9~18시 매시, 학사일정: 매일 03:30).
-
-글빌 식당 주간식단표는 따로 동기화합니다 (서버 키 + `GEMINI_API_KEY` 필요, 개발 서버 없이 실행 가능).
-```bash
-npx tsx --env-file=.env.local scripts/sync-gv-menu.ts           # 새 식단표가 있을 때만 반영
-npx tsx --env-file=.env.local scripts/sync-gv-menu.ts --force   # 강제로 다시 반영
-```
-GitHub Actions가 금요일 오후와 월요일 아침에 자동 실행합니다.
 
 ### 자주 묻는 문제
 **먼저 http://localhost:3000/api/health 를 열어 보세요.** 어느 Supabase 프로젝트에 연결됐는지, 테이블별 데이터 수, 문제 원인을 알려줍니다 (개발 서버에서만 동작).
@@ -79,9 +77,8 @@ GitHub Actions가 금요일 오후와 월요일 아침에 자동 실행합니다
 | 증상 | 원인 / 해결 |
 |---|---|
 | 공지는 나오는데 캘린더만 비어 있음 | 예전 개인 Supabase 주소가 `.env.local`에 남아 있음 → 팀 공용 `dsu_community` URL·키로 교체 |
-| 공지·캘린더가 비어 있음 | 아직 동기화를 안 함 → 서버 키가 있는 사람이 5번 실행 |
-| 동기화가 `503` | `SUPABASE_SERVICE_ROLE_KEY` 없음 |
-| 동기화가 `401` | `CRON_SECRET`이 `.env.local`과 다름 |
+| 공지·캘린더가 비어 있음 / 오래됨 | GitHub Actions의 `Sync DSU data` 실행 기록 확인, 또는 5번처럼 직접 실행 |
+| 동기화가 "DB 에 쓸 수 없습니다" | `.env.local`(또는 저장소 Secrets)에 Supabase URL·Publishable key·Secret key 중 빠진 것이 있음 |
 | 리뷰 저장이 실패 | `SUPABASE_SERVICE_ROLE_KEY` 없음, 또는 메뉴를 선택하지 않음 |
 | `.env.local`을 고쳤는데 그대로 | 개발 서버 재시작 (`Ctrl+C` 후 `npm run dev`) |
 
@@ -92,7 +89,7 @@ GitHub Actions가 금요일 오후와 월요일 아침에 자동 실행합니다
 ```
 src/
   app/                 화면(page.tsx)과 API(api/**/route.ts)
-    api/sync/          예약 동기화 (CRON_SECRET 필요)
+    api/sync/          배포 후 외부에서 동기화 호출용 (CRON_SECRET 필요)
     my/                마이 탭 (알림 설정, 피드백, 앱 정보, 약관)
     alerts/            알림함
   components/          공통 UI
