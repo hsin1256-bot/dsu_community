@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import MenuList from '@/components/my/MenuList';
+import ProfileCard from '@/components/my/ProfileCard';
 import { getBookmarkedIds } from '@/lib/bookmarks';
 import { getKeywordAlerts } from '@/lib/keyword-alerts';
 import { getAlertSettings } from '@/lib/alert-settings';
-import { Bookmark, BellRing, MessageSquareText, Info, FileText, ShieldCheck, UserRound, Mail } from 'lucide-react';
+import { Bookmark, BellRing, MessageSquareText, Info, FileText, ShieldCheck } from 'lucide-react';
 
 export default function MyPage() {
   const [bookmarkCount, setBookmarkCount] = useState(0);
@@ -32,24 +33,7 @@ export default function MyPage() {
       <Header title="마이" />
 
       <div className="p-4 space-y-5">
-        {/* 프로필 카드: 로그인 기능 연결 전에는 게스트 안내 */}
-        <section className="bg-white rounded-2xl border border-slate-100 p-4 flex items-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
-            <UserRound className="w-6 h-6" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-slate-900">게스트</p>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              보관함·알림 설정은 이 기기에 저장돼요.
-              <br />
-              학교 메일 로그인은 준비 중이에요.
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full shrink-0">
-            <Mail className="w-3 h-3" />
-            준비 중
-          </span>
-        </section>
+        <ProfileCard />
 
         <MenuList
           title="내 활동"

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { uploadReviewPhoto } from '@/lib/db/cafeteria';
+import { getCurrentUser } from '@/lib/current-user';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
@@ -21,6 +23,17 @@ function detectImageMime(buf: Buffer): ImageMime | null {
 // 서버 API 라우트 전용 리뷰 사진 업로드 (Supabase Storage 'review-photos' 버킷)
 export async function POST(req: NextRequest) {
   try {
+    const currentUser = await getCurrentUser(req);
+    if (!currentUser.isAuthenticated || !currentUser.id) {
+      return NextResponse.json(
+        { success: false, error: '학교 메일로 로그인한 뒤 사진을 올릴 수 있어요.', code: 'LOGIN_REQUIRED' },
+        { status: 401 }
+      );
+    }
+    if (!checkRateLimit(`upload:${currentUser.id}`, 20, 60 * 60 * 1000).ok) {
+      return NextResponse.json({ success: false, error: '사진을 너무 많이 올렸어요. 잠시 후 다시 시도해 주세요.' }, { status: 429 });
+    }
+
     const contentLength = Number(req.headers.get('content-length') || 0);
     if (contentLength > MAX_FILE_SIZE_BYTES + 64 * 1024) {
       return NextResponse.json({ success: false, error: '이미지 용량은 최대 5MB 이하만 업로드할 수 있습니다.' }, { status: 413 });

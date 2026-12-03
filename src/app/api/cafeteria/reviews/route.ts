@@ -10,6 +10,9 @@ import {
 import { getCurrentUser } from '@/lib/current-user';
 import { RestaurantType } from '@/types';
 import { todayKST } from '@/lib/date-kst';
+import { checkRateLimit } from '@/lib/rate-limit';
+
+const LOGIN_REQUIRED = { success: false, error: '학교 메일로 로그인한 뒤 이용할 수 있어요.', code: 'LOGIN_REQUIRED' };
 
 function maskDongseoEmail(email?: string, nickname?: string): string {
   if (nickname && nickname.trim()) {
@@ -48,6 +51,19 @@ const isNonEmptyString = (v: unknown, max: number): v is string =>
 
 export async function POST(req: NextRequest) {
   try {
+    // 리뷰 작성은 학교 메일 로그인 사용자만 (익명 도배 방지)
+    const currentUser = await getCurrentUser(req);
+    if (!currentUser.isAuthenticated || !currentUser.id) {
+      return NextResponse.json(LOGIN_REQUIRED, { status: 401 });
+    }
+    const limit = checkRateLimit(`review:${currentUser.id}`, 10, 60 * 60 * 1000);
+    if (!limit.ok) {
+      return NextResponse.json(
+        { success: false, error: `리뷰는 1시간에 10개까지 쓸 수 있어요. ${Math.ceil(limit.retryAfterSec / 60)}분 뒤에 다시 시도해 주세요.` },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const { menuId, restaurant, menuName, nickname, rating, comment, photoUrl } = body ?? {};
     const ratingNum = Number(rating);
@@ -76,7 +92,6 @@ export async function POST(req: NextRequest) {
     }
 
     // 이메일 등 사용자 정보는 요청 본문이 아니라 검증된 로그인 토큰에서만 가져옴
-    const currentUser = await getCurrentUser(req);
     const resolvedNickname = (typeof nickname === 'string' && nickname.trim()) || currentUser.nickname || '동서대 학우';
     const masked = maskDongseoEmail(currentUser.email || undefined, resolvedNickname);
 
@@ -115,6 +130,9 @@ export async function PUT(req: NextRequest) {
     }
 
     const currentUser = await getCurrentUser(req);
+    if (!currentUser.isAuthenticated || !currentUser.id) {
+      return NextResponse.json(LOGIN_REQUIRED, { status: 401 });
+    }
     await reportMealReview(reviewId, reasonText, currentUser.id);
     return NextResponse.json({ success: true, message: '신고가 정상적으로 접수되었습니다.' });
   } catch (error: any) {
