@@ -33,7 +33,7 @@ async function main() {
     for (const r of await runNoticeSync()) {
       hasError ||= Boolean(r.error);
       console.log(
-        `[공지 ${r.category}] 목록 ${r.scraped} / 저장 ${r.processed} / 건너뜀 ${r.skipped} / 실패 ${r.failed}${r.error ? ` / 오류: ${r.error}` : ''}`
+        `[공지 ${r.category}] 목록 ${r.scraped} / 저장 ${r.processed} / 건너뜀 ${r.skipped} / 실패 ${r.failed} / 다음으로 미룸 ${r.deferred}${r.error ? ` / 오류: ${r.error}` : ''}`
       );
     }
   }
