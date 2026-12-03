@@ -3,16 +3,18 @@ name: Sync DSU data
 # 학교 사이트 → Supabase 동기화 (scripts/sync-dsu.ts 를 GitHub 서버에서 직접 실행, 배포 불필요)
 # 필요한 저장소 Secrets: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
 #                        SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY(선택: AI 요약)
+# 푸시 알림(선택, 없으면 건너뜀): NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
 on:
   schedule:
     - cron: '0 0-9 * * 1-5'   # 평일 KST 09:00~18:00 매시 정각: 공지
     - cron: '30 18 * * *'     # 매일 KST 03:30: 학사일정
+    - cron: '0 23 * * *'      # 매일 KST 08:00: D-Day 푸시 알림
   workflow_dispatch:
     inputs:
       job:
-        description: 'all | notices | schedules'
+        description: 'all | notices | schedules | dday-push'
         type: choice
-        options: [all, notices, schedules]
+        options: [all, notices, schedules, dday-push]
         default: all
 
 concurrency:
@@ -35,6 +37,8 @@ jobs:
             echo "job=$INPUT_JOB" >> "$GITHUB_OUTPUT"
           elif [ "$SCHEDULE" = "30 18 * * *" ]; then
             echo "job=schedules" >> "$GITHUB_OUTPUT"
+          elif [ "$SCHEDULE" = "0 23 * * *" ]; then
+            echo "job=dday-push" >> "$GITHUB_OUTPUT"
           else
             echo "job=notices" >> "$GITHUB_OUTPUT"
           fi
@@ -54,4 +58,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
         run: npm run sync:local -- "${{ steps.pick.outputs.job }}"
