@@ -11,6 +11,7 @@
 | 07 | `20261124000002_server_only_review_writes.sql` | 리뷰·신고·사진 생성은 서버(service_role) 전용 |
 | 08 | `20261124000003_create_feedback.sql` | 문의 및 피드백 (서버 전용 쓰기) |
 | 09 | `20261126000001_create_cafeteria_sync_state.sql` | 글빌 식단표 동기화 상태, `cafeteria_menus.is_active` |
+| 10 | `20261203000001_restrict_signup_to_dongseo.sql` | 학교 메일(@dongseo.ac.kr)만 가입 허용 (`auth.users` 트리거) |
 
 ## 권한 원칙
 - **anon / authenticated**: 모든 테이블 읽기만. 직접 INSERT 불가.
@@ -27,3 +28,12 @@
 ## 적용 기록 — 2026-12-01
 - 09 `20261126000001_create_cafeteria_sync_state.sql` 적용 (테이블·컬럼 추가만, 기존 데이터 변경 없음).
   기존 메뉴 181개는 모두 `is_active = true`.
+
+## 로그인 (학교 메일 인증 코드) 설정 — 대시보드에서 직접
+코드는 `supabase.auth.signInWithOtp` → `verifyOtp(type: 'email')` 를 씁니다. 대시보드에서 아래를 맞춰야 동작합니다.
+1. **Authentication → Sign In / Providers → Email**: Email provider 켜기. `Confirm email` 켜기.
+2. **Authentication → Emails → Templates**: `Magic Link` 와 `Confirm signup` 템플릿 본문에 `{{ .Token }}` (인증 코드)을 넣기.
+   기본 템플릿은 링크만 있어서 코드가 메일에 나오지 않습니다.
+3. **Authentication → Emails → SMTP Settings**: 학교 메일로 보내려면 외부 SMTP(예: Resend, Gmail SMTP) 연결이 필요합니다.
+   Supabase 기본 발송은 프로젝트 팀원 주소에만, 시간당 아주 적은 수만 보냅니다.
+4. 마이그레이션 10 적용 (SQL Editor 에 파일 내용 붙여 넣고 실행).
