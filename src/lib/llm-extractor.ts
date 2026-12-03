@@ -9,6 +9,8 @@
 
 const PRIMARY_MODEL = 'gemini-3.1-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
+/** Gemini 요청 1번의 시간 제한. 응답이 없으면 failed 로 두고 다음 동기화 때 다시 시도합니다. */
+const GEMINI_TIMEOUT_MS = 30_000;
 
 export interface AIAnalysisResult {
   /** done: 정상 요약 / fallback: 본문이 없어 요약 불필요(포스터 등) / failed: API 실패 → 다음 동기화 때 재시도 */
@@ -72,18 +74,7 @@ export async function analyzeNoticeWithAI(
 
   // 본문이 거의 없고 포스터 이미지만 있는 경우
   if (!cleanContent || cleanContent.length < 30) {
-    const fallbackTitle = smartCleanTitle(rawTitle);
-    const fallbackContent = hasImages
-      ? '📌 본 공지는 포스터 이미지로 안내되는 공지입니다.\n아래 첨부된 포스터 내용 및 하단 학교 공식 홈페이지 원문 링크에서 세부 내용을 확인해 주세요.'
-      : '상세 내용은 하단 학교 공식 홈페이지 링크를 확인해 주세요.';
-    return {
-      status: 'fallback',
-      cleanTitle: fallbackTitle,
-      contentSummary: fallbackContent,
-      summary: [fallbackTitle],
-      deadlineDate: null,
-      keywords: [],
-    };
+    return buildPosterFallback(rawTitle, hasImages);
   }
 
   const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
@@ -137,6 +128,7 @@ ${cleanContent}
           'Content-Type': 'application/json',
           'X-goog-api-key': GEMINI_API_KEY,
         },
+        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
@@ -184,10 +176,44 @@ ${cleanContent}
     }
   }
 
-  // 폴백: 정규식 및 슬라이스
-  const fallbackTitle = smartCleanTitle(rawTitle);
   // 키가 없으면 '실패'가 아니라 '대기' → 키를 넣은 뒤 동기화 때 요약 (키 없이 매번 재시도하지 않음)
-  const fallbackStatus: AIAnalysisResult['status'] = GEMINI_API_KEY ? 'failed' : 'pending';
+  return buildTextFallback(rawTitle, cleanContent, GEMINI_API_KEY ? 'failed' : 'pending');
+}
+
+/**
+ * AI 를 부르지 않고 저장할 때 (이번 실행의 요약 한도를 다 쓴 경우).
+ * 요약할 본문이 있으면 pending 으로 두어 다음 동기화 때 요약합니다.
+ */
+export function analyzeNoticeWithoutAI(rawTitle: string, rawText: string, hasImages = false): AIAnalysisResult {
+  const cleanContent = (rawText || '').trim().slice(0, 3000);
+  if (!cleanContent || cleanContent.length < 30) {
+    return buildPosterFallback(rawTitle, hasImages);
+  }
+  return buildTextFallback(rawTitle, cleanContent, 'pending');
+}
+
+function buildPosterFallback(rawTitle: string, hasImages: boolean): AIAnalysisResult {
+  const fallbackTitle = smartCleanTitle(rawTitle);
+  const fallbackContent = hasImages
+    ? '📌 본 공지는 포스터 이미지로 안내되는 공지입니다.\n아래 첨부된 포스터 내용 및 하단 학교 공식 홈페이지 원문 링크에서 세부 내용을 확인해 주세요.'
+    : '상세 내용은 하단 학교 공식 홈페이지 링크를 확인해 주세요.';
+  return {
+    status: 'fallback',
+    cleanTitle: fallbackTitle,
+    contentSummary: fallbackContent,
+    summary: [fallbackTitle],
+    deadlineDate: null,
+    keywords: [],
+  };
+}
+
+// 폴백: 정규식 및 슬라이스
+function buildTextFallback(
+  rawTitle: string,
+  cleanContent: string,
+  fallbackStatus: AIAnalysisResult['status']
+): AIAnalysisResult {
+  const fallbackTitle = smartCleanTitle(rawTitle);
   const fallbackText = cleanContent.slice(0, 250).replace(/\s+/g, ' ').trim() + '...\n\n(자세한 내용은 하단 학교 홈페이지 원문을 확인해 주세요.)';
   return {
     status: fallbackStatus,
