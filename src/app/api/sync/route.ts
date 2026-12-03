@@ -4,11 +4,12 @@ import { runScheduleSync } from '@/lib/schedule-sync';
 import { isSyncableCategory, SYNCABLE_CATEGORIES } from '@/lib/dsu/notice-crawler';
 import { getSupabaseAdmin } from '@/lib/supabase-client';
 import { isCronAuthorized } from '@/lib/cron-auth';
+import { sendKeywordNoticePushes, sendDdayPushes, PushRunResult } from '@/lib/push-sender';
 
 /**
  * 예약 동기화 엔드포인트 (GitHub Actions / Vercel Cron 에서 호출)
  *
- *   GET|POST /api/sync?job=all|notices|schedules&category=학사&limit=15
+ *   GET|POST /api/sync?job=all|notices|schedules|dday-push&category=학사&limit=15
  *   Authorization: Bearer <CRON_SECRET>
  *
  * CRON_SECRET 이 설정되지 않으면 항상 401 입니다.
@@ -27,7 +28,7 @@ async function handle(req: NextRequest) {
   const categoryParam = searchParams.get('category');
   const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '15', 10) || 15));
 
-  if (!['all', 'notices', 'schedules'].includes(job)) {
+  if (!['all', 'notices', 'schedules', 'dday-push'].includes(job)) {
     return NextResponse.json({ success: false, error: `알 수 없는 job: ${job}` }, { status: 400 });
   }
   if (categoryParam && !isSyncableCategory(categoryParam)) {
@@ -49,9 +50,25 @@ async function handle(req: NextRequest) {
       : undefined;
   const schedules = job === 'all' || job === 'schedules' ? await runScheduleSync() : undefined;
 
+  // 푸시 실패는 동기화 실패로 치지 않음
+  let push: PushRunResult | { error: string } | undefined;
+  try {
+    if (notices) push = await sendKeywordNoticePushes(notices.flatMap((r) => r.newNotices));
+    if (job === 'dday-push') push = await sendDdayPushes();
+  } catch (err) {
+    push = { error: err instanceof Error ? err.message : String(err) };
+  }
+
   const hasError = [...(notices || []), ...(schedules || [])].some((r) => r.error);
   return NextResponse.json(
-    { success: !hasError, elapsedMs: Date.now() - startedAt, notices, schedules },
+    {
+      success: !hasError,
+      elapsedMs: Date.now() - startedAt,
+      // 응답에는 공지 본문을 싣지 않음
+      notices: notices?.map(({ newNotices, ...r }) => ({ ...r, newCount: newNotices.length })),
+      schedules,
+      push,
+    },
     { status: hasError ? 207 : 200 }
   );
 }
