@@ -29,11 +29,16 @@
 - 09 `20261126000001_create_cafeteria_sync_state.sql` 적용 (테이블·컬럼 추가만, 기존 데이터 변경 없음).
   기존 메뉴 181개는 모두 `is_active = true`.
 
-## 로그인 (학교 메일 인증 코드) 설정 — 대시보드에서 직접
-코드는 `supabase.auth.signInWithOtp` → `verifyOtp(type: 'email')` 를 씁니다. 대시보드에서 아래를 맞춰야 동작합니다.
-1. **Authentication → Sign In / Providers → Email**: Email provider 켜기. `Confirm email` 켜기.
-2. **Authentication → Emails → Templates**: `Magic Link` 와 `Confirm signup` 템플릿 본문에 `{{ .Token }}` (인증 코드)을 넣기.
-   기본 템플릿은 링크만 있어서 코드가 메일에 나오지 않습니다.
-3. **Authentication → Emails → SMTP Settings**: 학교 메일로 보내려면 외부 SMTP(예: Resend, Gmail SMTP) 연결이 필요합니다.
+## 로그인 (학교 메일 + 비밀번호) 설정 — 대시보드에서 직접
+- 회원가입: `signUp(메일, 비밀번호, 닉네임)` → 메일로 온 코드 `verifyOtp(type: 'signup')` (처음 한 번만)
+- 로그인: `signInWithPassword(메일, 비밀번호)`
+- 비밀번호 찾기·변경: `resetPasswordForEmail` → 코드 `verifyOtp(type: 'recovery')` → `updateUser({ password })`
+
+대시보드에서 아래를 맞춰야 동작합니다.
+1. **Authentication → Sign In / Providers → Email**: Email provider 켜기, `Confirm email` 켜기.
+   `Minimum password length` 8, `Password requirements` "Letters and digits" 권장 (앱도 같은 규칙으로 검사).
+2. **Authentication → Emails → Templates**: `Confirm signup` 과 `Reset Password` 템플릿 본문에 `{{ .Token }}` (인증 코드)을 넣기.
+   기본 템플릿은 링크만 있어서 코드가 메일에 나오지 않습니다. 예: `<p>인증 코드: <strong>{{ .Token }}</strong></p>`
+3. **Authentication → Emails → SMTP Settings**: 학교 메일로 보내려면 외부 SMTP(예: Gmail 앱 비밀번호, Resend) 연결이 필요합니다.
    Supabase 기본 발송은 프로젝트 팀원 주소에만, 시간당 아주 적은 수만 보냅니다.
 4. 마이그레이션 10 적용 (SQL Editor 에 파일 내용 붙여 넣고 실행).

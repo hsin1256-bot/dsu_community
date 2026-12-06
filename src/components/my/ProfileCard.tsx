@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { UserRound, LogIn, LogOut, Pencil, Check, X, BadgeCheck } from 'lucide-react';
+import { UserRound, LogIn, LogOut, Pencil, Check, X, BadgeCheck, KeyRound } from 'lucide-react';
 import { useCurrentUser, signOut, updateNickname } from '@/lib/use-current-user';
 
 export default function ProfileCard() {
@@ -24,7 +24,7 @@ export default function ProfileCard() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold text-slate-900">게스트</p>
-          <p className="text-[11px] text-slate-400 leading-relaxed">학교 메일로 로그인하면 학식 리뷰를 쓸 수 있어요.</p>
+          <p className="text-[11px] text-slate-400 leading-relaxed">학교 메일로 가입·로그인하면 학식 리뷰를 쓸 수 있어요.</p>
         </div>
         <Link
           href="/login?next=/my"
@@ -110,6 +110,13 @@ export default function ProfileCard() {
         </button>
       </div>
       {error && <p className="text-[11px] text-red-600">{error}</p>}
+      <Link
+        href="/login?mode=reset&next=/my"
+        className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 w-fit"
+      >
+        <KeyRound className="w-3 h-3" />
+        비밀번호 변경
+      </Link>
     </section>
   );
 }
