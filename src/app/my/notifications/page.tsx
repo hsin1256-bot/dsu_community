@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
+import PushToggleCard from '@/components/my/PushToggleCard';
 import { Bell, CalendarClock, Plus, X, Pin, Info } from 'lucide-react';
 import { getKeywordAlerts, addKeywordAlert, removeKeywordAlert } from '@/lib/keyword-alerts';
 import {
@@ -123,10 +124,12 @@ export default function NotificationSettingsPage() {
         <p className="flex gap-2 text-[11px] text-slate-500 bg-white border border-slate-100 rounded-2xl p-3 leading-relaxed">
           <Info className="w-4 h-4 text-slate-400 shrink-0" />
           <span>
-            설정에 맞는 공지와 일정이 상단 <Bell className="inline w-3 h-3" /> <strong>알림함</strong>에 모여요. 앱을 닫았을 때 오는 푸시
-            알림은 아직 지원하지 않아요. 설정은 이 기기에 저장돼요.
+            설정에 맞는 공지와 일정이 상단 <Bell className="inline w-3 h-3" /> <strong>알림함</strong>에 모여요. 푸시 알림을 켜면 앱을 닫아도
+            휴대폰으로 받아요. 설정은 이 기기에 저장돼요.
           </span>
         </p>
+
+        <PushToggleCard />
 
         {/* 1. 공지 키워드 알림 */}
         <section className="bg-white rounded-2xl border border-slate-100 p-4 space-y-3">

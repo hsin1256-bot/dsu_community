@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import BottomNav from '@/components/BottomNav';
+import PushPrefsSync from '@/components/PushPrefsSync';
 
 export const metadata: Metadata = {
   title: '동서대학교 통합 캠퍼스',
@@ -42,6 +43,7 @@ export default function RootLayout({
         <div className="mobile-container relative pb-20">
           {children}
           <BottomNav />
+          <PushPrefsSync />
         </div>
       </body>
     </html>

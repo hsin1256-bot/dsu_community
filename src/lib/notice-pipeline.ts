@@ -24,6 +24,8 @@ export interface CategorySyncResult {
   failed: number;
   /** 요약 한도를 다 써서 다음 실행으로 미룬 공지 수 */
   deferred: number;
+  /** 이번에 처음 저장된 공지 (키워드 푸시 알림용) */
+  newNotices: Notice[];
   error?: string;
 }
 
@@ -40,7 +42,7 @@ async function syncCategory(
   limit: number,
   budget: AiBudget
 ): Promise<CategorySyncResult> {
-  const result: CategorySyncResult = { category, scraped: 0, processed: 0, skipped: 0, failed: 0, deferred: 0 };
+  const result: CategorySyncResult = { category, scraped: 0, processed: 0, skipped: 0, failed: 0, deferred: 0, newNotices: [] };
 
   const list = await scrapeNoticeList(category, {
     maxPages: Math.max(1, Math.ceil(limit / 15)),
@@ -108,6 +110,8 @@ async function syncCategory(
   }
 
   await upsertNotices(toSave);
+  // 같은 공지가 여러 게시판에 있으면 처음 게시판에서만 새 공지로 셈 (중복 알림 방지)
+  result.newNotices = toSave.filter((n) => !state.has(n.id));
   return result;
 }
 
@@ -133,6 +137,7 @@ export async function runNoticeSync(
         skipped: 0,
         failed: 0,
         deferred: 0,
+        newNotices: [],
         error: err instanceof Error ? err.message : String(err),
       });
     }
