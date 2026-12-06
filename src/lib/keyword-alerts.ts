@@ -1,6 +1,7 @@
 'use client';
 
 import { Notice } from '@/types';
+import { checkNoticeKeywordMatch as matchKeywords } from '@/lib/push-rules';
 
 const KEYWORDS_STORAGE_KEY = 'dsu_notice_keyword_alerts';
 const LAST_CHECKED_KEY = 'dsu_notice_last_checked_timestamp';
@@ -47,35 +48,10 @@ export function removeKeywordAlert(keyword: string): boolean {
   return true;
 }
 
-// 4. 공지와 키워드 매칭 검사 (LLM 추출 키워드 + 제목 + 본문)
+// 4. 공지와 키워드 매칭 검사 (규칙은 서버 푸시와 같은 push-rules.ts 에 있음)
 export function checkNoticeKeywordMatch(
   notice: Notice,
   userKeywords?: string[]
 ): { isMatched: boolean; matchedKeywords: string[] } {
-  const keywords = userKeywords || getKeywordAlerts();
-  if (!keywords.length) return { isMatched: false, matchedKeywords: [] };
-
-  const matchedKeywords: string[] = [];
-  const titleLower = notice.title.toLowerCase();
-  const contentLower = (notice.contentText || '').toLowerCase();
-  const aiKeywords = (notice.aiKeywords || []).map(k => k.toLowerCase());
-
-  for (const kw of keywords) {
-    const kwLower = kw.toLowerCase();
-    // 1순위: LLM이 뽑아준 aiKeywords와 일치하는가?
-    const inAiKeywords = aiKeywords.some(ak => ak.includes(kwLower) || kwLower.includes(ak));
-    // 2순위: 제목에 포함되어 있는가?
-    const inTitle = titleLower.includes(kwLower);
-    // 3순위: 본문에 포함되어 있는가?
-    const inContent = contentLower.includes(kwLower);
-
-    if (inAiKeywords || inTitle || inContent) {
-      matchedKeywords.push(kw);
-    }
-  }
-
-  return {
-    isMatched: matchedKeywords.length > 0,
-    matchedKeywords,
-  };
+  return matchKeywords(notice, userKeywords || getKeywordAlerts());
 }

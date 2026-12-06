@@ -12,6 +12,7 @@
 | 08 | `20261124000003_create_feedback.sql` | 문의 및 피드백 (서버 전용 쓰기) |
 | 09 | `20261126000001_create_cafeteria_sync_state.sql` | 글빌 식단표 동기화 상태, `cafeteria_menus.is_active` |
 | 10 | `20261203000001_restrict_signup_to_dongseo.sql` | 학교 메일(@dongseo.ac.kr)만 가입 허용 (`auth.users` 트리거) |
+| 11 | `20261203000002_create_push_subscriptions.sql` | 휴대폰 푸시 알림 구독 (서버 전용) |
 
 ## 권한 원칙
 - **anon / authenticated**: 모든 테이블 읽기만. 직접 INSERT 불가.
@@ -42,3 +43,16 @@
 3. **Authentication → Emails → SMTP Settings**: 학교 메일로 보내려면 외부 SMTP(예: Gmail 앱 비밀번호, Resend) 연결이 필요합니다.
    Supabase 기본 발송은 프로젝트 팀원 주소에만, 시간당 아주 적은 수만 보냅니다.
 4. 마이그레이션 10 적용 (SQL Editor 에 파일 내용 붙여 넣고 실행).
+
+## 휴대폰 푸시 알림 켜기 (배포 후)
+푸시는 HTTPS 주소로 배포된 앱에서만 동작합니다. 아이폰은 홈 화면에 추가한 앱에서만 받을 수 있습니다 (iOS 16.4 이상).
+1. 마이그레이션 11 적용 (SQL Editor).
+2. VAPID 키 한 쌍 만들기: `npx web-push generate-vapid-keys`
+3. 키 넣기
+   - 배포 환경(Vercel 등): `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`(`mailto:운영팀메일`)
+   - GitHub 저장소 Secrets: 같은 세 개 (동기화 워크플로가 발송)
+   - 개인 키(`VAPID_PRIVATE_KEY`)는 채팅·코드에 붙여 넣지 마세요. 키를 바꾸면 기존 구독은 모두 다시 켜야 합니다.
+4. 앱 → 마이 → 알림 설정 → "휴대폰 푸시 알림" 켜기
+5. Actions → Sync DSU data → Run workflow → `dday-push` 로 시험 발송
+
+키가 없으면 앱에는 "준비 중"으로 보이고, 동기화는 푸시만 건너뜁니다.

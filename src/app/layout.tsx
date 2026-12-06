@@ -1,11 +1,19 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import BottomNav from '@/components/BottomNav';
+import PushPrefsSync from '@/components/PushPrefsSync';
 
 export const metadata: Metadata = {
   title: '동서대학교 통합 캠퍼스',
   description: '공지사항, 학사일정, 학식메뉴를 한눈에 확인하는 동서대 포털 어플',
   manifest: '/manifest.json',
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '16x16 32x32' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -29,13 +37,13 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <head>
-        <link rel="icon" href="/favicon.ico" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
       <body>
         <div className="mobile-container relative pb-20">
           {children}
           <BottomNav />
+          <PushPrefsSync />
         </div>
       </body>
     </html>
