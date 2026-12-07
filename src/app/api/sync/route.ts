@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { runNoticeSync } from '@/lib/notice-pipeline';
+import { runNoticeSync, summarizeNoticeBacklog, createAiBudget, BacklogResult } from '@/lib/notice-pipeline';
 import { runScheduleSync } from '@/lib/schedule-sync';
 import { isSyncableCategory, SYNCABLE_CATEGORIES } from '@/lib/dsu/notice-crawler';
 import { getSupabaseAdmin } from '@/lib/supabase-client';
@@ -44,10 +44,14 @@ async function handle(req: NextRequest) {
   }
 
   const startedAt = Date.now();
+  const budget = createAiBudget();
   const notices =
     job === 'all' || job === 'notices'
-      ? await runNoticeSync(categoryParam && isSyncableCategory(categoryParam) ? [categoryParam] : SYNCABLE_CATEGORIES, limit)
+      ? await runNoticeSync(categoryParam && isSyncableCategory(categoryParam) ? [categoryParam] : SYNCABLE_CATEGORIES, limit, budget)
       : undefined;
+  // 60초 제한이 있어 밀린 요약은 남은 한도 중 최대 3건만
+  let backlog: BacklogResult | undefined;
+  if (notices) backlog = await summarizeNoticeBacklog({ remaining: Math.min(3, budget.remaining) }, new Date(startedAt));
   const schedules = job === 'all' || job === 'schedules' ? await runScheduleSync() : undefined;
 
   // 푸시 실패는 동기화 실패로 치지 않음
@@ -66,6 +70,7 @@ async function handle(req: NextRequest) {
       elapsedMs: Date.now() - startedAt,
       // 응답에는 공지 본문을 싣지 않음
       notices: notices?.map(({ newNotices, ...r }) => ({ ...r, newCount: newNotices.length })),
+      backlog,
       schedules,
       push,
     },

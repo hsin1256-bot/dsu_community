@@ -168,3 +168,46 @@ export async function getNoticesLastUpdatedAt(): Promise<string | null> {
   const { data } = await supabase.from('notices').select('updated_at').order('updated_at', { ascending: false }).limit(1);
   return (data?.[0]?.updated_at as string | undefined) ?? null;
 }
+
+/** 요약이 밀린 공지 (pending/failed). 마지막으로 손댄 지 오래된 것부터 → 계속 실패하는 글이 앞을 막지 않음 */
+export async function getNoticesNeedingSummary(
+  limit: number,
+  touchedBefore: string
+): Promise<{ id: string; rawTitle: string; contentText: string; hasImages: boolean }[]> {
+  const admin = getSupabaseAdmin();
+  if (!admin || limit <= 0) return [];
+  const { data, error } = await admin
+    .from('notices')
+    .select('id,title,raw_title,content_text,content_html')
+    .in('ai_status', ['pending', 'failed'])
+    .lt('updated_at', touchedBefore)
+    .order('updated_at', { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(`요약 대기 공지 조회 실패: ${error.message}`);
+  return (data || []).map((r) => ({
+    id: String(r.id),
+    rawTitle: r.raw_title || r.title,
+    contentText: r.content_text || '',
+    hasImages: /<img\b/i.test(r.content_html || ''),
+  }));
+}
+
+/** 요약 결과만 저장 (본문·조회수 등 다른 컬럼은 그대로) */
+export async function updateNoticeSummary(
+  id: string,
+  ai: { title: string; status: NoticeAiStatus; summary: string[]; deadline?: string | null; keywords: string[] }
+): Promise<void> {
+  const admin = getSupabaseAdmin();
+  if (!admin) throw new Error('SUPABASE_SERVICE_ROLE_KEY 가 없어 공지를 저장할 수 없습니다.');
+  const { error } = await admin
+    .from('notices')
+    .update({
+      title: ai.title,
+      ai_status: ai.status,
+      ai_summary: ai.summary.length ? ai.summary : null,
+      ai_deadline: ai.deadline || null,
+      ai_keywords: ai.keywords.length ? ai.keywords : null,
+    })
+    .eq('id', id);
+  if (error) throw new Error(`요약 저장 실패: ${error.message}`);
+}
