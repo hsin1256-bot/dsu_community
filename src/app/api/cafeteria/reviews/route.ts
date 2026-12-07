@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     if (!currentUser.isAuthenticated || !currentUser.id) {
       return NextResponse.json(LOGIN_REQUIRED, { status: 401 });
     }
-    const limit = checkRateLimit(`review:${currentUser.id}`, 10, 60 * 60 * 1000);
+    const limit = await checkRateLimit(`review:${currentUser.id}`, 10, 60 * 60 * 1000);
     if (!limit.ok) {
       return NextResponse.json(
         { success: false, error: `리뷰는 1시간에 10개까지 쓸 수 있어요. ${Math.ceil(limit.retryAfterSec / 60)}분 뒤에 다시 시도해 주세요.` },

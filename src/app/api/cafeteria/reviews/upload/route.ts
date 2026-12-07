@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
-    if (!checkRateLimit(`upload:${currentUser.id}`, 20, 60 * 60 * 1000).ok) {
+    if (!(await checkRateLimit(`upload:${currentUser.id}`, 20, 60 * 60 * 1000)).ok) {
       return NextResponse.json({ success: false, error: '사진을 너무 많이 올렸어요. 잠시 후 다시 시도해 주세요.' }, { status: 429 });
     }
 
