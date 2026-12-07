@@ -13,6 +13,13 @@ const sections: PolicySection[] = [
     ],
   },
   {
+    title: '계정',
+    body: [
+      '학식 리뷰 작성·신고 등 일부 기능은 동서대학교 메일(@dongseo.ac.kr)로 로그인해야 이용할 수 있습니다.',
+      '계정과 비밀번호는 본인만 사용해야 하며, 탈퇴를 원하면 마이 > 문의 및 피드백으로 요청할 수 있습니다.',
+    ],
+  },
+  {
     title: '이용자의 의무',
     body: [
       '이용자는 다음 행위를 해서는 안 됩니다.',
@@ -28,14 +35,14 @@ const sections: PolicySection[] = [
     body: ['앱에 표시된 정보의 오류·지연으로 생긴 손해(예: 신청 기한을 놓친 경우)에 대해 운영팀은 고의 또는 중대한 과실이 없는 한 책임지지 않습니다.'],
   },
   { title: '약관의 변경', body: ['약관을 바꾸는 경우 시행 7일 전부터 앱 안에 알립니다.'] },
-  { title: '문의', body: ['마이 > 문의 및 피드백, 또는 [운영팀 이메일]로 문의할 수 있습니다.'] },
+  { title: '문의', body: ['마이 > 문의 및 피드백, 또는 dsuteam@gmail.com 으로 문의할 수 있습니다.'] },
 ];
 
 export default function TermsPage() {
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col pb-6">
       <Header showBack title="이용약관" />
-      <PolicyDocument updatedAt="[YYYY-MM-DD]" intro={`${APP_NAME} 이용약관입니다.`} sections={sections} />
+      <PolicyDocument updatedAt="2026-12-07" intro={`${APP_NAME} 이용약관입니다.`} sections={sections} />
     </main>
   );
 }

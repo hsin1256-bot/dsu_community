@@ -11,6 +11,7 @@
 | 07 | `20261124000002_server_only_review_writes.sql` | 리뷰·신고·사진 생성은 서버(service_role) 전용 |
 | 08 | `20261124000003_create_feedback.sql` | 문의 및 피드백 (서버 전용 쓰기) |
 | 09 | `20261126000001_create_cafeteria_sync_state.sql` | 글빌 식단표 동기화 상태, `cafeteria_menus.is_active` |
+| 10 | `20261203000001_restrict_signup_to_dongseo.sql` | 학교 메일(@dongseo.ac.kr)만 가입 허용 (`auth.users` 트리거) |
 | 11 | `20261203000002_create_push_subscriptions.sql` | 휴대폰 푸시 알림 구독 (서버 전용) |
 | 12 | `20261207000001_create_rate_limits.sql` | 요청 횟수 제한 (서버 전용 `rate_limit_hit()`, 기록은 하루 뒤 삭제) |
 
@@ -30,6 +31,20 @@
 ## 적용 기록 — 2026-12-01
 - 09 `20261126000001_create_cafeteria_sync_state.sql` 적용 (테이블·컬럼 추가만, 기존 데이터 변경 없음).
   기존 메뉴 181개는 모두 `is_active = true`.
+
+## 로그인 (학교 메일 + 비밀번호) 설정 — 대시보드에서 직접
+- 회원가입: `signUp(메일, 비밀번호, 닉네임)` → 메일로 온 코드 `verifyOtp(type: 'signup')` (처음 한 번만)
+- 로그인: `signInWithPassword(메일, 비밀번호)`
+- 비밀번호 찾기·변경: `resetPasswordForEmail` → 코드 `verifyOtp(type: 'recovery')` → `updateUser({ password })`
+
+대시보드에서 아래를 맞춰야 동작합니다.
+1. **Authentication → Sign In / Providers → Email**: Email provider 켜기, `Confirm email` 켜기.
+   `Minimum password length` 8, `Password requirements` "Letters and digits" 권장 (앱도 같은 규칙으로 검사).
+2. **Authentication → Emails → Templates**: `Confirm signup` 과 `Reset Password` 템플릿 본문에 `{{ .Token }}` (인증 코드)을 넣기.
+   기본 템플릿은 링크만 있어서 코드가 메일에 나오지 않습니다. 예: `<p>인증 코드: <strong>{{ .Token }}</strong></p>`
+3. **Authentication → Emails → SMTP Settings**: 학교 메일로 보내려면 외부 SMTP(예: Gmail 앱 비밀번호, Resend) 연결이 필요합니다.
+   Supabase 기본 발송은 프로젝트 팀원 주소에만, 시간당 아주 적은 수만 보냅니다.
+4. 마이그레이션 10 적용 (SQL Editor 에 파일 내용 붙여 넣고 실행).
 
 ## 휴대폰 푸시 알림 켜기 (배포 후)
 푸시는 HTTPS 주소로 배포된 앱에서만 동작합니다. 아이폰은 홈 화면에 추가한 앱에서만 받을 수 있습니다 (iOS 16.4 이상).

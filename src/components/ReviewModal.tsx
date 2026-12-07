@@ -9,13 +9,15 @@ import {
   Camera,
   Flag,
   Upload,
-  Image as ImageIcon,
   Trash2,
   Utensils,
   User,
+  LogIn,
 } from 'lucide-react';
+import Link from 'next/link';
 import { RestaurantType, CafeteriaMenu, MealReview } from '@/types';
-import { getCurrentUser, getCurrentAuthHeaders } from '@/lib/current-user';
+import { getCurrentAuthHeaders } from '@/lib/current-user';
+import { useCurrentUser } from '@/lib/use-current-user';
 
 interface ReviewModalProps {
   isOpen: boolean;
@@ -53,8 +55,9 @@ export default function ReviewModal({
   const [reportReason, setReportReason] = useState('부적절한 리뷰 확인 (욕설/비방/음란)');
   const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
 
-  // 프리셋 사진 선택 팝오버
-  const [showPhotoPresets, setShowPhotoPresets] = useState(false);
+  const { user } = useCurrentUser();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [loginPath, setLoginPath] = useState('/login');
 
   // 모달이 열리거나 선택 메뉴가 바뀔 때 폼 대상 메뉴 & 현재 사용자 닉네임 동기화
   useEffect(() => {
@@ -69,36 +72,16 @@ export default function ReviewModal({
       setErrorMsg('');
       setSuccessMsg('');
 
-      getCurrentUser().then((user) => {
-        if (user.isAuthenticated && user.nickname) {
-          setNickname((prev) => prev || user.nickname);
-        }
-      });
+      setLoginPath(`/login?next=${encodeURIComponent(window.location.pathname)}`);
     }
   }, [isOpen, menu, availableMenus]);
 
-  const PHOTO_PRESETS = [
-    {
-      label: '돈까스 정식',
-      url: 'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=600&auto=format&fit=crop&q=80',
-    },
-    {
-      label: '얼큰 찌개/국',
-      url: 'https://images.unsplash.com/photo-1547496502-affa22d38842?w=600&auto=format&fit=crop&q=80',
-    },
-    {
-      label: '제육/덮밥',
-      url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&auto=format&fit=crop&q=80',
-    },
-    {
-      label: '라면/분식',
-      url: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=600&auto=format&fit=crop&q=80',
-    },
-    {
-      label: '비빔밥/정식',
-      url: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop&q=80',
-    },
-  ];
+  // 로그인 사용자의 닉네임을 기본값으로
+  useEffect(() => {
+    if (isOpen && user.isAuthenticated && user.nickname) {
+      setNickname((prev) => prev || user.nickname);
+    }
+  }, [isOpen, user.isAuthenticated, user.nickname]);
 
   if (!isOpen) return null;
 
@@ -159,7 +142,6 @@ export default function ReviewModal({
       }
 
       setPhotoUrl(data.url);
-      setShowPhotoPresets(false);
     } catch (err: any) {
       setErrorMsg(err?.message || '사진 업로드 중 오류가 발생했습니다.');
     } finally {
@@ -197,7 +179,7 @@ export default function ReviewModal({
           restaurant,
           menuId: submitMenu.id,
           menuName: submitMenu.name || displayMenuName,
-          nickname: nickname.trim() || '동서대 익명 학우',
+          nickname: nickname.trim() || user.nickname,
           rating,
           comment: comment.trim(),
           photoUrl: photoUrl || undefined,
@@ -245,6 +227,26 @@ export default function ReviewModal({
       alert('신고가 접수되었습니다. 관리자 확인 후 즉시 조치됩니다.');
     } catch (err: any) {
       alert(err?.message || '신고 접수 중 오류가 발생했습니다.');
+    }
+  };
+
+  // 본인 리뷰 삭제 (서버가 로그인 토큰 + RLS 로 본인 글인지 확인)
+  const handleDelete = async (reviewId: string) => {
+    if (!window.confirm('이 리뷰를 삭제할까요? 삭제하면 되돌릴 수 없어요.')) return;
+    setDeletingId(reviewId);
+    try {
+      const authHeaders = await getCurrentAuthHeaders();
+      const res = await fetch(`/api/cafeteria/reviews?reviewId=${encodeURIComponent(reviewId)}`, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || '리뷰를 삭제하지 못했어요.');
+      onSuccess?.();
+    } catch (err: any) {
+      alert(err?.message || '리뷰를 삭제하지 못했어요.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -351,9 +353,11 @@ export default function ReviewModal({
                             {reviewMenuLabel}
                           </span>
                         )}
-                        <span className="text-[9px] text-dongseo-700 bg-dongseo-50 px-1 py-0.5 rounded border border-dongseo-100 font-semibold">
-                          인증
-                        </span>
+                        {rev.userId && (
+                          <span className="text-[9px] text-dongseo-700 bg-dongseo-50 px-1 py-0.5 rounded border border-dongseo-100 font-semibold">
+                            인증
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-0.5 text-amber-400 shrink-0">
@@ -383,11 +387,28 @@ export default function ReviewModal({
                     {/* 하단: 일자 & 신고하기 버튼 */}
                     <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px] text-slate-400">
                       <span>{rev.date}</span>
-                      {isReported ? (
+                      {user.isAuthenticated && rev.userId && rev.userId === user.id ? (
+                        <button
+                          onClick={() => handleDelete(rev.id)}
+                          disabled={deletingId === rev.id}
+                          className="inline-flex items-center gap-1 text-slate-400 hover:text-red-600 font-medium transition disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>{deletingId === rev.id ? '삭제 중...' : '삭제'}</span>
+                        </button>
+                      ) : isReported ? (
                         <span className="text-red-500 font-medium">신고 접수됨</span>
                       ) : (
                         <button
-                          onClick={() => setReportTargetReview(rev)}
+                          onClick={() => {
+                            if (!user.isAuthenticated) {
+                              if (window.confirm('신고는 학교 메일로 로그인한 뒤 할 수 있어요. 로그인할까요?')) {
+                                window.location.href = loginPath;
+                              }
+                              return;
+                            }
+                            setReportTargetReview(rev);
+                          }}
                           className="inline-flex items-center gap-1 text-slate-400 hover:text-red-600 font-medium transition"
                         >
                           <Flag className="w-3 h-3" />
@@ -429,6 +450,20 @@ export default function ReviewModal({
               </div>
             )}
 
+            {!user.isAuthenticated ? (
+              <div className="bg-white p-4 rounded-xl border border-slate-200 text-center space-y-3">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  리뷰는 학교 메일(@dongseo.ac.kr)로 로그인한 학우만 쓸 수 있어요.
+                </p>
+                <Link
+                  href={loginPath}
+                  className="inline-flex items-center justify-center gap-1.5 w-full py-3 bg-dongseo-700 hover:bg-dongseo-800 text-white font-extrabold rounded-xl transition text-sm"
+                >
+                  <LogIn className="w-4 h-4" />
+                  로그인하고 리뷰 쓰기
+                </Link>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
               {/* 별점 선택 */}
               <div className="flex items-center justify-between bg-white p-2.5 rounded-xl border border-slate-200">
@@ -545,40 +580,6 @@ export default function ReviewModal({
                         onChange={handleFileUpload}
                       />
                     </label>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowPhotoPresets(!showPhotoPresets)}
-                      className="py-2 px-3 bg-dongseo-50 hover:bg-dongseo-100 text-dongseo-700 border border-dongseo-200 rounded-xl font-bold transition text-xs flex items-center gap-1"
-                    >
-                      <ImageIcon className="w-3.5 h-3.5" />
-                      <span>샘플 사진</span>
-                    </button>
-                  </div>
-                )}
-
-                {showPhotoPresets && !photoUrl && (
-                  <div className="p-2 bg-white rounded-xl border border-slate-200 grid grid-cols-5 gap-1.5 animate-in fade-in">
-                    {PHOTO_PRESETS.map((preset, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => {
-                          setPhotoUrl(preset.url);
-                          setShowPhotoPresets(false);
-                        }}
-                        className="flex flex-col items-center gap-1 group"
-                      >
-                        <img
-                          src={preset.url}
-                          alt={preset.label}
-                          className="w-12 h-12 object-cover rounded-lg border border-slate-200 group-hover:border-dongseo-700 group-hover:scale-105 transition"
-                        />
-                        <span className="text-[9px] text-slate-600 group-hover:text-dongseo-700 truncate w-full text-center">
-                          {preset.label}
-                        </span>
-                      </button>
-                    ))}
                   </div>
                 )}
               </div>
@@ -611,6 +612,7 @@ export default function ReviewModal({
                 {loading ? '등록 중...' : '확인'}
               </button>
             </form>
+            )}
           </div>
         </div>
       </div>

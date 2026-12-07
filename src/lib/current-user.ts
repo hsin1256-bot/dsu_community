@@ -1,11 +1,12 @@
 import { supabase } from '@/lib/supabase-client';
+import { isAllowedEmail } from '@/lib/auth-domain';
 
 /**
  * 앱 전역에서 "현재 사용자" 정보를 일관되게 조회하기 위한 단일 진입점.
  *
  * - 현재(로그인 구현 전): Supabase Auth 세션이 없으면 게스트(id: null) 반환
- * - 추후(로그인 구현 후): Supabase Auth(JWT / 세션)가 연결되면 자동으로
- *   auth.users.id (UUID), email, nickname을 반환하며 다른 파일 수정이 필요 없음
+ * - 학교 메일(@dongseo.ac.kr)로 로그인한 경우에만 auth.users.id (UUID), email, nickname 을 반환
+ * - 다른 도메인 계정의 토큰은 게스트로 취급합니다 (Supabase Auth API 를 직접 불러 가입한 경우 대비)
  */
 export interface CurrentUser {
   id: string | null; // Supabase auth.users.id (UUID). 비로그인 시 null
@@ -14,7 +15,7 @@ export interface CurrentUser {
   isAuthenticated: boolean;
 }
 
-const GUEST_USER: CurrentUser = {
+export const GUEST_USER: CurrentUser = {
   id: null,
   nickname: '동서대 익명 학우',
   email: null,
@@ -75,11 +76,12 @@ export async function getCurrentAuthHeaders(): Promise<Record<string, string>> {
   }
 }
 
-function formatSupabaseUser(user: {
+export function formatSupabaseUser(user: {
   id: string;
   email?: string;
   user_metadata?: Record<string, unknown>;
 }): CurrentUser {
+  if (!isAllowedEmail(user.email)) return GUEST_USER;
   const metaNickname =
     typeof user.user_metadata?.nickname === 'string' && user.user_metadata.nickname.trim()
       ? user.user_metadata.nickname.trim()
