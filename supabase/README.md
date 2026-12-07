@@ -12,11 +12,13 @@
 | 08 | `20261124000003_create_feedback.sql` | 문의 및 피드백 (서버 전용 쓰기) |
 | 09 | `20261126000001_create_cafeteria_sync_state.sql` | 글빌 식단표 동기화 상태, `cafeteria_menus.is_active` |
 | 11 | `20261203000002_create_push_subscriptions.sql` | 휴대폰 푸시 알림 구독 (서버 전용) |
+| 12 | `20261207000001_create_rate_limits.sql` | 요청 횟수 제한 (서버 전용 `rate_limit_hit()`, 기록은 하루 뒤 삭제) |
 
 ## 권한 원칙
 - **anon / authenticated**: 모든 테이블 읽기만. 직접 INSERT 불가.
 - **authenticated**: 본인 리뷰의 `rating`, `comment` 수정과 삭제만 (RLS `auth.uid() = user_id`).
-- **service_role (서버 API, /api/sync)**: 리뷰·신고·사진 생성, 공지·학사일정 저장.
+- **service_role (서버 API, /api/sync)**: 리뷰·신고·사진 생성, 공지·학사일정 저장, 요청 횟수 제한.
+- 요청 횟수 제한은 마이그레이션 12 적용 전에는 서버 메모리로 셉니다 (서버가 여러 대면 대략적인 제한). 배포 전에 적용하세요.
 
 ## 팀 공용 프로젝트(lgphijmhyenycysmtjre) 적용 기록 — 2026-11-24
 - 초기 임시 테이블(테스트 데이터만 존재)은 삭제하지 않고 `legacy` 스키마로 이동 (API 비노출).

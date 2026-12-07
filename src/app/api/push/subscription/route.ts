@@ -16,8 +16,8 @@ export const dynamic = 'force-dynamic';
 
 const isKey = (v: unknown, max: number): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]+={0,2}$/.test(v) && v.length <= max;
 
-function rateLimited(req: NextRequest) {
-  if (checkRateLimit(`push:${getClientIp(req)}`, 30, 10 * 60 * 1000).ok) return null;
+async function rateLimited(req: NextRequest) {
+  if ((await checkRateLimit(`push:${getClientIp(req)}`, 30, 10 * 60 * 1000)).ok) return null;
   return NextResponse.json({ success: false, error: '요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.' }, { status: 429 });
 }
 
@@ -27,7 +27,7 @@ function notReady() {
 }
 
 export async function POST(req: NextRequest) {
-  const limited = rateLimited(req);
+  const limited = await rateLimited(req);
   if (limited) return limited;
 
   const body = await req.json().catch(() => null);
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const limited = rateLimited(req);
+  const limited = await rateLimited(req);
   if (limited) return limited;
 
   const body = await req.json().catch(() => null);
