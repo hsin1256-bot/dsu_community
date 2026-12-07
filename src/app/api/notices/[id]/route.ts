@@ -4,7 +4,8 @@ import { getNoticeDetailFromDB } from '@/lib/db/notices';
 export const dynamic = 'force-dynamic';
 
 /** 공지 상세: DB 만 조회 (크롤링/AI 호출 없음) */
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   if (!/^\d{1,12}$/.test(params.id)) {
     return NextResponse.json({ success: false, error: '잘못된 공지 번호입니다.' }, { status: 400 });
   }

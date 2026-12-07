@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import 'leaflet/dist/leaflet.css';
 import './globals.css';
 import BottomNav from '@/components/BottomNav';
 import PushPrefsSync from '@/components/PushPrefsSync';
