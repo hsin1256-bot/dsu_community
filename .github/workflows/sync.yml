@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: 'all | notices | schedules | dday-push'
+        description: 'all | notices | schedules | dday-push | summaries(밀린 AI 요약만)'
         type: choice
-        options: [all, notices, schedules, dday-push]
+        options: [all, notices, schedules, dday-push, summaries]
         default: all
 
 concurrency:
