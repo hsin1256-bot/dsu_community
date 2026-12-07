@@ -132,17 +132,15 @@ export default async function HomePage() {
               <span className="text-[11px] font-bold text-slate-700">학식메뉴</span>
             </Link>
 
-            <a
-              href="https://www.dongseo.ac.kr/kr/index.php?pCode=MN2000045"
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href="/bus"
               className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm hover:border-dongseo-200 transition flex flex-col items-center gap-1.5"
             >
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <Bus className="w-5 h-5" />
               </div>
-              <span className="text-[11px] font-bold text-slate-700">셔틀버스</span>
-            </a>
+              <span className="text-[11px] font-bold text-slate-700">마을버스</span>
+            </Link>
           </div>
         </section>
 
