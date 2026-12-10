@@ -29,6 +29,11 @@ async function main() {
   const { runNoticeSync, summarizeNoticeBacklog, createAiBudget } = await import('../src/lib/notice-pipeline');
   const { runScheduleSync } = await import('../src/lib/schedule-sync');
   const { sendKeywordNoticePushes, sendDdayPushes } = await import('../src/lib/push-sender');
+  const { recordSyncRun, deleteExpiredNotices } = await import('../src/lib/db/admin');
+  const source = process.env.GITHUB_ACTIONS ? 'actions' : 'local';
+  /** 관리자 대시보드용 실행 기록 (기록 실패는 무시) */
+  const record = (job: 'notices' | 'schedules' | 'dday-push' | 'summaries', started: number, ok: boolean, summary: Record<string, unknown>, error?: string) =>
+    recordSyncRun({ job, source, startedAt: new Date(started), ok, summary, error }).catch(() => {});
   const logPush = (label: string, r: { skipped?: string; subscriptions: number; sent: number; failed: number; removed: number }) =>
     console.log(r.skipped ? `[푸시 ${label}] 건너뜀: ${r.skipped}` : `[푸시 ${label}] 구독 ${r.subscriptions} / 보냄 ${r.sent} / 실패 ${r.failed} / 만료 삭제 ${r.removed}`);
 
@@ -41,6 +46,7 @@ async function main() {
   };
 
   if (job === 'all' || job === 'notices') {
+    const jobStarted = Date.now();
     const budget = createAiBudget();
     const noticeResults = await runNoticeSync(undefined, undefined, budget);
     for (const r of noticeResults) {
@@ -50,27 +56,65 @@ async function main() {
       );
     }
     // 남은 요약 한도로 목록 밖의 밀린 공지 요약
-    logBacklog(await summarizeNoticeBacklog(budget, new Date(startedAt)));
-    // 푸시 실패는 동기화 실패로 치지 않음 (공지는 이미 저장됨)
+    const backlog = await summarizeNoticeBacklog(budget, new Date(startedAt));
+    logBacklog(backlog);
+    // 보관 기간(6개월)이 지난 공지 삭제
+    let retention: { cutoff: string; deleted: number } | { error: string };
     try {
-      logPush('키워드', await sendKeywordNoticePushes(noticeResults.flatMap((r) => r.newNotices)));
+      retention = await deleteExpiredNotices();
+      console.log(`[보관 기간] ${retention.cutoff} 이전 공지 ${retention.deleted}건 삭제`);
     } catch (err) {
+      retention = { error: err instanceof Error ? err.message : String(err) };
+      console.warn('[보관 기간] 실패:', retention.error);
+    }
+    // 푸시 실패는 동기화 실패로 치지 않음 (공지는 이미 저장됨)
+    let push: unknown;
+    try {
+      const r = await sendKeywordNoticePushes(noticeResults.flatMap((r) => r.newNotices));
+      logPush('키워드', r);
+      push = r;
+    } catch (err) {
+      push = { error: err instanceof Error ? err.message : String(err) };
       console.warn('[푸시 키워드] 실패:', err instanceof Error ? err.message : err);
     }
+    const errors = noticeResults.filter((r) => r.error).map((r) => `${r.category}: ${r.error}`);
+    if (backlog.error) errors.push(`밀린 요약: ${backlog.error}`);
+    await record(
+      'notices',
+      jobStarted,
+      errors.length === 0,
+      {
+        categories: noticeResults.map(({ newNotices, ...r }) => ({ ...r, newCount: newNotices.length })),
+        newCount: noticeResults.reduce((n, r) => n + r.newNotices.length, 0),
+        summarized: noticeResults.reduce((n, r) => n + r.processed, 0),
+        backlog,
+        retention,
+        push,
+      },
+      errors.join(' / ') || undefined
+    );
   }
   if (job === 'summaries') {
     if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY 가 없어 요약할 수 없습니다.');
     const limit = Math.min(60, Math.max(1, Number(process.env.SUMMARY_LIMIT) || 40));
-    logBacklog(await summarizeNoticeBacklog(createAiBudget(limit), new Date(startedAt)));
+    const backlog = await summarizeNoticeBacklog(createAiBudget(limit), new Date(startedAt));
+    logBacklog(backlog);
+    await record('summaries', startedAt, !backlog.error, { ...backlog }, backlog.error);
   }
   if (job === 'dday-push') {
-    logPush('D-Day', await sendDdayPushes());
+    const r = await sendDdayPushes();
+    logPush('D-Day', r);
+    await record('dday-push', startedAt, true, { ...r });
   }
   if (job === 'all' || job === 'schedules') {
-    for (const r of await runScheduleSync()) {
+    const jobStarted = Date.now();
+    const results = await runScheduleSync();
+    for (const r of results) {
       hasError ||= Boolean(r.error);
       console.log(`[학사일정 ${r.year}] 저장 ${r.saved} / 삭제 ${r.removed}${r.error ? ` / 오류: ${r.error}` : ''}`);
     }
+    const errors = results.filter((r) => r.error).map((r) => `${r.year}: ${r.error}`);
+    await record('schedules', jobStarted, errors.length === 0, { years: results }, errors.join(' / ') || undefined);
   }
 
   console.log(`[sync] ${((Date.now() - startedAt) / 1000).toFixed(1)}초 ${hasError ? '— 일부 실패' : '— 완료'}`);

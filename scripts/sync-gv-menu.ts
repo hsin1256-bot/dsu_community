@@ -12,8 +12,17 @@ import { loadEnvLocal } from './load-env';
 async function main() {
   loadEnvLocal();
   const { syncGvWeeklyMenuToSupabase } = await import('../src/lib/gv-menu-sync');
-  const result = await syncGvWeeklyMenuToSupabase({ force: process.argv.includes('--force') });
-  console.log(`[GV-Sync] ${result.message}`);
+  const { recordSyncRun } = await import('../src/lib/db/admin');
+  const source = process.env.GITHUB_ACTIONS ? 'actions' : 'local';
+  const startedAt = new Date();
+  try {
+    const result = await syncGvWeeklyMenuToSupabase({ force: process.argv.includes('--force') });
+    console.log(`[GV-Sync] ${result.message}`);
+    await recordSyncRun({ job: 'gv-menu', source, startedAt, ok: true, summary: { ...result } }).catch(() => {});
+  } catch (err) {
+    await recordSyncRun({ job: 'gv-menu', source, startedAt, ok: false, error: err instanceof Error ? err.message : String(err) }).catch(() => {});
+    throw err;
+  }
 }
 
 main()

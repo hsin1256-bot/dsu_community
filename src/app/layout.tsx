@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import './globals.css';
 import BottomNav from '@/components/BottomNav';
 import PushPrefsSync from '@/components/PushPrefsSync';
+import UsageTracker from '@/components/UsageTracker';
 
 export const metadata: Metadata = {
   title: '동서대학교 통합 캠퍼스',
@@ -45,6 +46,7 @@ export default function RootLayout({
           {children}
           <BottomNav />
           <PushPrefsSync />
+          <UsageTracker />
         </div>
       </body>
     </html>
