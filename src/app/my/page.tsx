@@ -7,7 +7,7 @@ import ProfileCard from '@/components/my/ProfileCard';
 import { getBookmarkedIds } from '@/lib/bookmarks';
 import { getKeywordAlerts } from '@/lib/keyword-alerts';
 import { getAlertSettings } from '@/lib/alert-settings';
-import { Bookmark, BellRing, MessageSquareText, Info, FileText, ShieldCheck } from 'lucide-react';
+import { Bookmark, BellRing, MessageSquareText, Info, FileText, ShieldCheck, Star } from 'lucide-react';
 
 export default function MyPage() {
   const [bookmarkCount, setBookmarkCount] = useState(0);
@@ -39,6 +39,7 @@ export default function MyPage() {
           title="내 활동"
           items={[
             { href: '/bookmarks', label: '보관함', icon: Bookmark, description: '스크랩한 공지', badge: bookmarkCount },
+            { href: '/my/reviews', label: '내 리뷰', icon: Star, description: '내가 쓴 학식 리뷰 보기·수정·삭제' },
             { href: '/my/notifications', label: '알림 설정', icon: BellRing, description: alertSummary || '공지 키워드 · 캘린더 D-Day' },
           ]}
         />

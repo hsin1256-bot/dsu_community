@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import { supabase } from '@/lib/supabase-client';
 import { ALLOWED_EMAIL_DOMAIN, toSchoolEmail, checkPassword, PASSWORD_RULE } from '@/lib/auth-domain';
 import { useCurrentUser } from '@/lib/use-current-user';
+import { checkNickname, isNicknameAvailable, NICKNAME_RULE, NICKNAME_TAKEN_MESSAGE } from '@/lib/nickname';
 
 /**
  * 로그인 = 학교 메일 + 비밀번호
@@ -61,6 +62,8 @@ function LoginForm() {
   const [password2, setPassword2] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [nickname, setNickname] = useState('');
+  /** 닉네임 칸을 벗어날 때 확인한 결과: null = 아직/확인 불가 */
+  const [nicknameFree, setNicknameFree] = useState<boolean | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -161,14 +164,26 @@ function LoginForm() {
     const target = schoolEmailOrError();
     if (!target) return;
     const nick = nickname.trim();
-    if (nick.length < 1 || nick.length > 20) {
-      setError('닉네임은 1~20자로 입력해 주세요.');
+    const nickProblem = checkNickname(nick);
+    if (nickProblem) {
+      setError(nickProblem);
       return;
     }
     if (!passwordsOrError()) return;
     await run(async () => {
+      if ((await isNicknameAvailable(nick)) === false) {
+        setNicknameFree(false);
+        setError(NICKNAME_TAKEN_MESSAGE);
+        return;
+      }
       const { data, error: err } = await supabase!.auth.signUp({ email: target, password, options: { data: { nickname: nick } } });
       if (err) {
+        // 확인과 가입 사이에 다른 사람이 같은 닉네임을 가져간 경우 DB 가 거부함
+        if (/database error/i.test(err.message) && (await isNicknameAvailable(nick)) === false) {
+          setNicknameFree(false);
+          setError(NICKNAME_TAKEN_MESSAGE);
+          return;
+        }
         setError(toMessage(err, '가입하지 못했어요. 잠시 후 다시 시도해 주세요.'));
         return;
       }
@@ -430,12 +445,31 @@ function LoginForm() {
                   type="text"
                   autoComplete="nickname"
                   maxLength={20}
-                  placeholder="닉네임 (리뷰에 표시, 20자 이하)"
+                  placeholder="닉네임 (리뷰에 표시)"
                   value={nickname}
-                  onChange={(e) => setNickname(e.target.value)}
+                  onChange={(e) => {
+                    setNickname(e.target.value);
+                    setNicknameFree(null);
+                  }}
+                  onBlur={async () => {
+                    const v = nickname.trim();
+                    if (v && !checkNickname(v)) setNicknameFree(await isNicknameAvailable(v));
+                  }}
                   className={inputText}
                 />
               </div>
+              <span
+                className={`block text-[11px] px-1 mt-1 ${
+                  nicknameFree === false ? 'text-red-600' : nicknameFree === true ? 'text-emerald-600' : 'text-slate-400'
+                }`}
+                aria-live="polite"
+              >
+                {nicknameFree === false
+                  ? '이미 다른 사람이 쓰는 닉네임이에요.'
+                  : nicknameFree === true
+                    ? '사용할 수 있는 닉네임이에요.'
+                    : `${NICKNAME_RULE} · 가입 후에도 바꿀 수 있어요`}
+              </span>
             </label>
             {newPasswordFields}
             <button type="submit" disabled={busy || !emailId.trim() || !nickname.trim() || !password || !password2} className={primaryBtn}>
