@@ -334,7 +334,7 @@ export default function SchedulePage() {
 
         {/* 🔔 최신화 알림 토스트 배너 */}
         {syncToast && (
-          <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg backdrop-blur-md transition-all animate-fade-in pointer-events-none">
+          <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-ink/90 text-white dark:bg-[#334155] text-xs font-medium px-4 py-2 rounded-full shadow-lg backdrop-blur-md transition-all animate-fade-in pointer-events-none">
             {syncToast}
           </div>
         )}

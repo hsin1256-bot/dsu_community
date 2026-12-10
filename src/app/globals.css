@@ -15,8 +15,8 @@
 }
 
 body {
-  color: #1e293b;
-  background-color: #f8fafc;
+  color: rgb(var(--c-slate-800));
+  background-color: rgb(var(--c-slate-50));
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-tap-highlight-color: transparent;
   user-select: text;
@@ -47,4 +47,34 @@ html {
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 9999px;
+}
+
+/* ── 다크 모드 (색 단계는 tailwind.config.ts 에서 CSS 변수로 바뀜) ──
+   흰 카드 바탕(bg-white)만 여기서 어두운 카드색으로. 흰 글자(text-white)·반투명 흰색 장식은 그대로 */
+@layer components {
+  .dark .bg-white {
+    background-color: rgb(var(--surface));
+  }
+  .dark .bg-white\/95 {
+    background-color: rgb(var(--surface) / 0.95);
+  }
+  .dark .bg-white\/90 {
+    background-color: rgb(var(--surface) / 0.9);
+  }
+  .dark .bg-white\/80 {
+    background-color: rgb(var(--surface) / 0.8);
+  }
+}
+
+/* 학교 공지 원문은 글자색이 직접 들어 있어 다크 모드에서는 종이처럼 밝은 바탕에 보여 줌 */
+.dark .notice-html {
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+}
+
+/* 지도 타일은 다크 모드에서 조금 어둡게 */
+.dark .leaflet-tile-pane {
+  filter: brightness(0.85) contrast(1.05);
 }

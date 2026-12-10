@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import MenuList from '@/components/my/MenuList';
 import ProfileCard from '@/components/my/ProfileCard';
+import ThemeSelect from '@/components/my/ThemeSelect';
 import { getBookmarkedIds } from '@/lib/bookmarks';
 import { getKeywordAlerts } from '@/lib/keyword-alerts';
 import { getAlertSettings } from '@/lib/alert-settings';
@@ -42,6 +43,8 @@ export default function MyPage() {
             { href: '/my/notifications', label: '알림 설정', icon: BellRing, description: alertSummary || '공지 키워드 · 캘린더 D-Day' },
           ]}
         />
+
+        <ThemeSelect />
 
         <MenuList
           title="고객지원"

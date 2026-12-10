@@ -50,10 +50,10 @@ export default async function HomePage() {
 
       <div className="p-4 space-y-5">
         {/* 상단 웰컴 배너 & D-Day 위젯 */}
-        <section className="bg-gradient-to-br from-dongseo-800 to-dongseo-950 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
+        <section className="bg-gradient-to-br from-[#84192d] to-[#3d0912] text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
           <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none" />
           <div className="relative z-10">
-            <div className="flex items-center justify-between text-xs text-dongseo-200 mb-2">
+            <div className="flex items-center justify-between text-xs text-[#f7d0d6] mb-2">
               <span className="flex items-center gap-1 font-medium">
                 <Clock className="w-3.5 h-3.5" />
                 {academicYear}학년도 {semester}
@@ -77,8 +77,8 @@ export default async function HomePage() {
                   className="bg-white/10 hover:bg-white/20 transition p-2.5 rounded-xl block backdrop-blur-sm border border-white/10"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-dongseo-200 truncate">{item.category}</span>
-                    <span className="text-xs font-black px-1.5 py-0.5 rounded bg-amber-400 text-slate-900">
+                    <span className="text-[11px] text-[#f7d0d6] truncate">{item.category}</span>
+                    <span className="text-xs font-black px-1.5 py-0.5 rounded bg-amber-400 text-ink">
                       {formatDDay(daysBetween(today, item.startDate))}
                     </span>
                   </div>
