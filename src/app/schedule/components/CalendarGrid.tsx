@@ -80,7 +80,7 @@ export default function CalendarGrid({
       </div>
 
       {/* 🏷️ 일정 종류 범례 (이미지 기반 원형 아이콘: 북마크 일정, 학사일정, 개인일정) */}
-      <div className="flex items-center justify-center gap-4 py-1.5 px-3 bg-slate-50/90 rounded-xl border border-slate-100 text-[11px] font-bold text-slate-700 mb-1 shrink-0">
+      <div className="flex items-center justify-center gap-2.5 py-1.5 px-2 bg-slate-50/90 rounded-xl border border-slate-100 text-[11px] font-bold text-slate-700 mb-1 shrink-0">
         <span className="flex items-center gap-1.5">
           <ScheduleTypeIcon kind="bookmark" size="sm" />
           <span>북마크 일정</span>
@@ -88,6 +88,10 @@ export default function CalendarGrid({
         <span className="flex items-center gap-1.5">
           <ScheduleTypeIcon kind="academic" size="sm" />
           <span>학사일정</span>
+        </span>
+        <span className="flex items-center gap-1">
+          <ScheduleTypeIcon kind="job" size="sm" />
+          <span>취업 마감</span>
         </span>
         <span className="flex items-center gap-1.5">
           <ScheduleTypeIcon kind="personal" size="sm" />
@@ -162,11 +166,13 @@ export default function CalendarGrid({
                   const bookmarkList = cell.schedules.filter((s) => getScheduleKind(s) === 'bookmark');
                   const academicList = cell.schedules.filter((s) => getScheduleKind(s) === 'academic');
                   const personalList = cell.schedules.filter((s) => getScheduleKind(s) === 'personal');
+                  const jobList = cell.schedules.filter((s) => getScheduleKind(s) === 'job');
 
                   const categoryGroups = [
                     { kind: 'bookmark' as const, label: '북마크 일정', list: bookmarkList },
                     { kind: 'academic' as const, label: '학사일정', list: academicList },
                     { kind: 'personal' as const, label: '개인일정', list: personalList },
+                    { kind: 'job' as const, label: '취업 공지', list: jobList },
                   ].filter((g) => g.list.length > 0);
 
                   const isOverlapping = categoryGroups.length >= 2;

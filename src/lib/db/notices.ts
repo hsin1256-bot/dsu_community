@@ -173,12 +173,12 @@ export async function getNoticesLastUpdatedAt(): Promise<string | null> {
 export async function getNoticesNeedingSummary(
   limit: number,
   touchedBefore: string
-): Promise<{ id: string; rawTitle: string; contentText: string; hasImages: boolean }[]> {
+): Promise<{ id: string; rawTitle: string; contentText: string; hasImages: boolean; date: string }[]> {
   const admin = getSupabaseAdmin();
   if (!admin || limit <= 0) return [];
   const { data, error } = await admin
     .from('notices')
-    .select('id,title,raw_title,content_text,content_html')
+    .select('id,title,raw_title,content_text,content_html,date')
     .in('ai_status', ['pending', 'failed'])
     .lt('updated_at', touchedBefore)
     .order('updated_at', { ascending: true })
@@ -189,6 +189,7 @@ export async function getNoticesNeedingSummary(
     rawTitle: r.raw_title || r.title,
     contentText: r.content_text || '',
     hasImages: /<img\b/i.test(r.content_html || ''),
+    date: r.date,
   }));
 }
 
@@ -210,4 +211,22 @@ export async function updateNoticeSummary(
     })
     .eq('id', id);
   if (error) throw new Error(`요약 저장 실패: ${error.message}`);
+}
+
+/** 캘린더용: 마감일(AI 추출)이 있는 공지. from 이후 마감만 (지난 공지는 6개월 보관 정책에 따라 자연히 빠짐) */
+export async function getNoticeDeadlines(
+  category: string,
+  from: string
+): Promise<{ id: string; title: string; date: string; deadline: string }[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data, error } = await supabase
+    .from('notices')
+    .select('id,title,date,ai_deadline')
+    .eq('category', category)
+    .not('ai_deadline', 'is', null)
+    .gte('ai_deadline', from)
+    .order('ai_deadline', { ascending: true })
+    .limit(300);
+  if (error) throw new Error('공지 마감일을 불러오지 못했습니다.');
+  return (data || []).map((r) => ({ id: String(r.id), title: r.title, date: r.date, deadline: String(r.ai_deadline).slice(0, 10) }));
 }

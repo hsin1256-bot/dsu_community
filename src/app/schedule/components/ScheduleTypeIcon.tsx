@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Bookmark, GraduationCap, User } from 'lucide-react';
+import { Bookmark, GraduationCap, User, Briefcase } from 'lucide-react';
 import { ScheduleKind, KIND_THEME_COLORS } from '../utils';
 
 interface ScheduleTypeIconProps {
@@ -62,6 +62,19 @@ export default function ScheduleTypeIcon({
         aria-label="학사일정"
       >
         <GraduationCap className={`${sizeClasses.icon} fill-white stroke-white stroke-[2]`} />
+      </span>
+    );
+  }
+
+  if (kind === 'job') {
+    return (
+      <span
+        style={commonStyle}
+        className={`rounded-full flex items-center justify-center shrink-0 text-white select-none ${ringClass} ${sizeClasses.circle} ${className}`}
+        title="취업 공지"
+        aria-label="취업 공지"
+      >
+        <Briefcase className={`${sizeClasses.icon} stroke-white stroke-[2.5]`} />
       </span>
     );
   }

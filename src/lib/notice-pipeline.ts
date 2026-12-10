@@ -86,7 +86,7 @@ async function syncCategory(
         try {
           const detail = await scrapeNoticeDetail(item.url);
           const ai = useAI
-            ? await analyzeNoticeWithAI(item.title, detail.contentText, detail.hasImages)
+            ? await analyzeNoticeWithAI(item.title, detail.contentText, detail.hasImages, item.date)
             : analyzeNoticeWithoutAI(item.title, detail.contentText, detail.hasImages);
           toSave.push({
             ...item,
@@ -171,7 +171,7 @@ export async function summarizeNoticeBacklog(budget: AiBudget, startedAt: Date =
       await Promise.all(
         items.slice(i, i + CHUNK_SIZE).map(async (n) => {
           try {
-            const ai = await analyzeNoticeWithAI(n.rawTitle, n.contentText, n.hasImages);
+            const ai = await analyzeNoticeWithAI(n.rawTitle, n.contentText, n.hasImages, n.date);
             await updateNoticeSummary(n.id, {
               title: ai.cleanTitle,
               status: ai.status,

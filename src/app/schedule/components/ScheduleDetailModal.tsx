@@ -31,7 +31,12 @@ export default function ScheduleDetailModal({
 
   const isPersonal = schedule.id.startsWith('personal-');
   const isBookmarkNotice = schedule.id.startsWith('personal-bookmark-');
-  const noticeId = isBookmarkNotice ? schedule.id.replace('personal-bookmark-', '') : null;
+  const isJobNotice = schedule.id.startsWith('job-');
+  const noticeId = isBookmarkNotice
+    ? schedule.id.replace('personal-bookmark-', '')
+    : isJobNotice
+      ? schedule.id.replace('job-', '')
+      : null;
 
   // 남은 날짜: 시작 전이면 D-n, 기간 중이면 0(D-Day), 종료 후면 음수
   const today = todayKST();
@@ -48,6 +53,8 @@ export default function ScheduleDetailModal({
             <span className="text-xs font-bold text-slate-700">
               {isBookmarkNotice
                 ? '북마크 일정'
+                : isJobNotice
+                ? '취업 공지 · 마감일'
                 : isPersonal
                 ? '개인일정'
                 : `학사일정 · ${schedule.category || '공식'}`}

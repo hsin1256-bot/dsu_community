@@ -1,11 +1,17 @@
 import { CustomSchedule } from './types';
 
 // 🎨 일정 유형 분류: 북마크 일정, 학사일정, 개인일정
-export type ScheduleKind = 'bookmark' | 'academic' | 'personal';
+export type ScheduleKind = 'bookmark' | 'academic' | 'job' | 'personal';
+
+/** 취업 공지 마감일 일정의 id 접두어 (id: job-<공지번호>) */
+export const JOB_ID_PREFIX = 'job-';
 
 export function getScheduleKind(schedule: CustomSchedule): ScheduleKind {
   if (schedule.id.startsWith('personal-bookmark-') || schedule.category === '공지 북마크') {
     return 'bookmark';
+  }
+  if (schedule.id.startsWith(JOB_ID_PREFIX)) {
+    return 'job';
   }
   if (schedule.id.startsWith('personal-')) {
     return 'personal';
@@ -26,6 +32,8 @@ export function getScheduleEmoji(schedule: CustomSchedule): string {
       return '🔖';
     case 'academic':
       return '🎓';
+    case 'job':
+      return '💼';
     case 'personal':
       return '👤';
   }
@@ -38,6 +46,8 @@ export function getScheduleKindLabel(schedule: CustomSchedule): string {
       return '북마크 일정';
     case 'academic':
       return '학사일정';
+    case 'job':
+      return '취업 공지';
     case 'personal':
       return '개인일정';
   }
@@ -47,6 +57,7 @@ export function getScheduleKindLabel(schedule: CustomSchedule): string {
 export const KIND_THEME_COLORS = {
   bookmark: '#0080FF', // 파란색 (북마크 일정)
   academic: '#9A25E2', // 보라색 (학사일정)
+  job: '#FF9500', // 주황색 (취업 공지 마감)
   personal: '#52C41A', // 초록색 (개인일정)
 };
 

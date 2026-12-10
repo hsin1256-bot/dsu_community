@@ -2,14 +2,14 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Header from '@/components/Header';
-import { Loader2, Plus, RotateCw } from 'lucide-react';
+import { Loader2, Plus, RotateCw, Briefcase } from 'lucide-react';
 import {
   CustomSchedule,
   MonthData,
   MIN_SUPPORTED_YEAR,
   MAX_SUPPORTED_YEAR,
 } from './types';
-import { formatDate, filterSchedulesForDate } from './utils';
+import { formatDate, filterSchedulesForDate, JOB_ID_PREFIX, KIND_THEME_COLORS } from './utils';
 import CalendarGrid from './components/CalendarGrid';
 import MonthPickerModal from './components/MonthPickerModal';
 import AddScheduleModal from './components/AddScheduleModal';
@@ -17,6 +17,7 @@ import ScheduleDetailModal from './components/ScheduleDetailModal';
 import DaySchedulesModal from './components/DaySchedulesModal';
 
 const PERSONAL_STORAGE_KEY = 'dsu_personal_schedules';
+const SHOW_JOBS_KEY = 'dsu_calendar_show_jobs';
 
 function loadPersonalSchedules(): CustomSchedule[] {
   try {
@@ -44,7 +45,13 @@ export default function SchedulePage() {
   // 학교 학사일정(DB)과 개인 일정(localStorage)을 따로 관리 → 한쪽이 실패해도 다른 쪽은 항상 보임
   const [academicSchedules, setAcademicSchedules] = useState<CustomSchedule[]>([]);
   const [personalSchedules, setPersonalSchedules] = useState<CustomSchedule[]>([]);
-  const schedules = useMemo(() => [...academicSchedules, ...personalSchedules], [academicSchedules, personalSchedules]);
+  // 취업 공지 마감일 (공지 AI 요약에서 뽑은 마감일). 켜고 끌 수 있음
+  const [jobSchedules, setJobSchedules] = useState<CustomSchedule[]>([]);
+  const [showJobs, setShowJobs] = useState(true);
+  const schedules = useMemo(
+    () => [...academicSchedules, ...(showJobs ? jobSchedules : []), ...personalSchedules],
+    [academicSchedules, jobSchedules, showJobs, personalSchedules]
+  );
   const [loading, setLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncToast, setSyncToast] = useState<string | null>(null);
@@ -127,9 +134,43 @@ export default function SchedulePage() {
     return () => clearInterval(timer);
   }, [buttonCooldown]);
 
+  const fetchJobDeadlines = async () => {
+    try {
+      const res = await fetch(`/api/notices/deadlines?category=${encodeURIComponent('취업')}&from=${MIN_SUPPORTED_YEAR}-01-01`);
+      const json = await res.json();
+      if (!res.ok || !json.success) return;
+      setJobSchedules(
+        (json.data as { id: string; title: string; date: string; deadline: string }[]).map((n) => ({
+          id: `${JOB_ID_PREFIX}${n.id}`,
+          title: n.title,
+          startDate: n.deadline,
+          endDate: n.deadline,
+          category: '취업 공지',
+          color: KIND_THEME_COLORS.job,
+          memo: `취업 공지 (게시일 ${n.date}). 마감일은 AI 가 공지에서 읽은 날짜라 원문을 꼭 확인하세요.`,
+        }))
+      );
+    } catch {
+      // 취업 공지를 못 불러와도 캘린더는 그대로
+    }
+  };
+
+  const toggleJobs = () => {
+    setShowJobs((v) => {
+      try {
+        localStorage.setItem(SHOW_JOBS_KEY, v ? '0' : '1');
+      } catch {}
+      return !v;
+    });
+  };
+
   useEffect(() => {
     setPersonalSchedules(loadPersonalSchedules());
     fetchSchedule();
+    fetchJobDeadlines();
+    try {
+      if (localStorage.getItem(SHOW_JOBS_KEY) === '0') setShowJobs(false);
+    } catch {}
 
     const reloadPersonalSchedules = () => {
       setPersonalSchedules(loadPersonalSchedules());
@@ -285,7 +326,18 @@ export default function SchedulePage() {
       <div className="flex-1 flex flex-col max-w-[480px] mx-auto w-full overflow-hidden">
         {/* 상단 서브바: 오늘로 이동 & ➕ 일정 추가 버튼 */}
         <div className="bg-white/95 backdrop-blur-md z-20 border-b border-slate-100 px-4 py-1.5 shrink-0 flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-400">학사 캘린더</span>
+          <button
+            type="button"
+            onClick={toggleJobs}
+            aria-pressed={showJobs}
+            className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border transition ${
+              showJobs ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-white text-slate-400 border-slate-200'
+            }`}
+            title="취업 공지 마감일 표시"
+          >
+            <Briefcase className="w-3 h-3" />
+            취업 마감 {showJobs ? '표시 중' : '숨김'}
+          </button>
 
           <div className="flex items-center gap-1.5">
             {/* 🔄 수동 즉시 새로고침 버튼 (10초 UI 쿨다운) */}

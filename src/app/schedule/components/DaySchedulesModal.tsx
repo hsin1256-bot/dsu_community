@@ -30,11 +30,13 @@ export default function DaySchedulesModal({
   const bookmarkList = schedules.filter((s) => getScheduleKind(s) === 'bookmark');
   const academicList = schedules.filter((s) => getScheduleKind(s) === 'academic');
   const personalList = schedules.filter((s) => getScheduleKind(s) === 'personal');
+  const jobList = schedules.filter((s) => getScheduleKind(s) === 'job');
 
   const sections = [
     { kind: 'bookmark' as const, label: '북마크 일정', list: bookmarkList, color: KIND_THEME_COLORS.bookmark },
     { kind: 'academic' as const, label: '학사일정', list: academicList, color: KIND_THEME_COLORS.academic },
     { kind: 'personal' as const, label: '개인일정', list: personalList, color: KIND_THEME_COLORS.personal },
+    { kind: 'job' as const, label: '취업 공지 마감', list: jobList, color: KIND_THEME_COLORS.job },
   ].filter((sec) => sec.list.length > 0);
 
   return (
