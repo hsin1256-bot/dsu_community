@@ -10,6 +10,7 @@ import {
   MAX_SUPPORTED_YEAR,
 } from './types';
 import { formatDate, filterSchedulesForDate } from './utils';
+import { refreshBookmarkSchedules } from '@/lib/bookmarks';
 import CalendarGrid from './components/CalendarGrid';
 import MonthPickerModal from './components/MonthPickerModal';
 import AddScheduleModal from './components/AddScheduleModal';
@@ -130,6 +131,8 @@ export default function SchedulePage() {
   useEffect(() => {
     setPersonalSchedules(loadPersonalSchedules());
     fetchSchedule();
+    // 북마크 일정 날짜를 최신 공지 마감일로 맞춤 (예전에 틀린 연도로 저장됐거나 나중에 마감일이 생긴 경우)
+    refreshBookmarkSchedules().then((changed) => changed && setPersonalSchedules(loadPersonalSchedules()));
 
     const reloadPersonalSchedules = () => {
       setPersonalSchedules(loadPersonalSchedules());
