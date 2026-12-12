@@ -7,6 +7,8 @@
  *  - 서버 사이드 전용 (GEMINI_API_KEY)
  */
 
+import { normalizeDeadline } from '@/lib/deadline';
+
 const PRIMARY_MODEL = 'gemini-3.1-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
 /** Gemini 요청 1번의 시간 제한. 응답이 없으면 failed 로 두고 다음 동기화 때 다시 시도합니다. */
@@ -67,6 +69,8 @@ export async function analyzeNoticeWithAI(
   rawTitle: string,
   rawText: string,
   hasImages = false,
+  /** 게시일 YYYY-MM-DD: 연도 없는 마감일의 연도를 정하는 기준 */
+  postDate?: string,
   modelName = PRIMARY_MODEL,
   retryCount = 0
 ): Promise<AIAnalysisResult> {
@@ -100,6 +104,8 @@ export async function analyzeNoticeWithAI(
 
 [요청 3: deadlineDate]
 - 명시된 최종 신청 마감일이 있는 경우 YYYY-MM-DD 형식으로 작성하고, 없으면 null로 표기하세요.
+- 본문에 연도 없이 "~ 11/23", "12월 5일까지"처럼만 쓰여 있으면 게시일(${postDate || '알 수 없음'}) 이후 가장 가까운 날짜의 연도를 쓰세요.
+- 제목의 "2027년 상반기 채용" 같은 연도는 채용 시기일 뿐 마감일 연도가 아닙니다.
 
 [요청 4: keywords]
 - 공지의 핵심 키워드 3~5개를 문자열 배열로 작성하세요.
@@ -160,16 +166,16 @@ ${cleanContent}
             cleanTitle,
             contentSummary,
             summary: summaryLines.length > 0 ? summaryLines.slice(0, 4) : [cleanTitle],
-            deadlineDate: typeof parsed.deadlineDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.deadlineDate) ? parsed.deadlineDate : null,
+            deadlineDate: normalizeDeadline(parsed.deadlineDate, postDate),
             keywords: Array.isArray(parsed.keywords) ? parsed.keywords.filter((k: unknown) => typeof k === 'string').slice(0, 5) : [],
           };
         }
       } else if (res.status === 429 && retryCount < 2) {
         console.warn(`[429 Rate Limit] Model ${modelName}. Retrying with fallback model...`);
-        return analyzeNoticeWithAI(rawTitle, rawText, hasImages, FALLBACK_MODEL, retryCount + 1);
+        return analyzeNoticeWithAI(rawTitle, rawText, hasImages, postDate, FALLBACK_MODEL, retryCount + 1);
       } else if (res.status === 503 && retryCount < 2) {
         console.warn(`[503 Busy] Model ${modelName}. Retrying with fallback model...`);
-        return analyzeNoticeWithAI(rawTitle, rawText, hasImages, FALLBACK_MODEL, retryCount + 1);
+        return analyzeNoticeWithAI(rawTitle, rawText, hasImages, postDate, FALLBACK_MODEL, retryCount + 1);
       }
     } catch (err: any) {
       console.warn('[analyzeNoticeWithAI error]', err.message);
