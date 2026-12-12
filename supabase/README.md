@@ -15,6 +15,7 @@
 | 11 | `20261203000002_create_push_subscriptions.sql` | 휴대폰 푸시 알림 구독 (서버 전용) |
 | 12 | `20261207000001_create_rate_limits.sql` | 요청 횟수 제한 (서버 전용 `rate_limit_hit()`, 기록은 하루 뒤 삭제) |
 | 13 | `20261210000001_unique_nicknames.sql` | 닉네임 중복 방지 (`profiles` 고유 제약 + `auth.users` 트리거, `nickname_available()`) |
+| 14 | `20261210000002_admin_sync_runs_usage.sql` | 관리자 대시보드: 동기화 실행 기록 `sync_runs`, 기능 이용 집계 `usage_daily` + `track_usage()` (서버 전용) |
 
 ## 권한 원칙
 - **anon / authenticated**: 모든 테이블 읽기만. 직접 INSERT 불가.
@@ -59,3 +60,10 @@
 5. Actions → Sync DSU data → Run workflow → `dday-push` 로 시험 발송
 
 키가 없으면 앱에는 "준비 중"으로 보이고, 동기화는 푸시만 건너뜁니다.
+
+## 관리자 대시보드 (/admin)
+- 관리자: 서버 환경변수 `ADMIN_EMAILS` (쉼표로 구분, 예: `00000000@dongseo.ac.kr`) 에 있는 학교 메일로 로그인한 계정.
+  배포 환경(Vercel 등)과 로컬 `.env.local` 에 넣습니다. GitHub Secrets 에는 필요 없습니다.
+- 보는 것: 동기화(크롤링) 마지막 실행·다음 예정·최근 기록, 공지 수·AI 요약 상태·보관 기간, 신고 처리(문제없음/리뷰 삭제), 기능별 이용 횟수(7일/30일), 최근 문의.
+- 마이그레이션 14 적용 전에는 실행 기록·이용 집계가 비어 있고 나머지는 보입니다.
+- 공지는 게시일 기준 6개월만 보관합니다 (`src/lib/retention.ts`). 공지 크롤링 때마다 지난 공지를 지웁니다.

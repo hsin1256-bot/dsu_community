@@ -15,6 +15,7 @@
 import { Notice, SyncableNoticeCategory } from '@/types';
 import { scrapeNoticeList, scrapeNoticeDetail, SYNCABLE_CATEGORIES } from '@/lib/dsu/notice-crawler';
 import { analyzeNoticeWithAI, analyzeNoticeWithoutAI } from '@/lib/llm-extractor';
+import { noticeRetentionCutoff } from '@/lib/retention';
 import { getNoticeSyncState, upsertNotices, updateNoticeViews, getNoticesNeedingSummary, updateNoticeSummary } from '@/lib/db/notices';
 
 export interface CategorySyncResult {
@@ -47,10 +48,14 @@ async function syncCategory(
 ): Promise<CategorySyncResult> {
   const result: CategorySyncResult = { category, scraped: 0, processed: 0, skipped: 0, failed: 0, deferred: 0, newNotices: [] };
 
-  const list = await scrapeNoticeList(category, {
-    maxPages: Math.max(1, Math.ceil(limit / 15)),
-    targetCount: limit,
-  });
+  // 보관 기간(6개월)이 지난 공지는 다시 저장하지 않음
+  const cutoff = noticeRetentionCutoff();
+  const list = (
+    await scrapeNoticeList(category, {
+      maxPages: Math.max(1, Math.ceil(limit / 15)),
+      targetCount: limit,
+    })
+  ).filter((n) => !n.date || n.date >= cutoff);
   result.scraped = list.length;
 
   const state = await getNoticeSyncState(list.map((n) => n.id));

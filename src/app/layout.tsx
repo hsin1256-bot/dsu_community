@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import './globals.css';
 import BottomNav from '@/components/BottomNav';
 import PushPrefsSync from '@/components/PushPrefsSync';
+import UsageTracker from '@/components/UsageTracker';
 import ThemeWatcher from '@/components/ThemeWatcher';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 
@@ -48,6 +49,7 @@ export default function RootLayout({
           {children}
           <BottomNav />
           <PushPrefsSync />
+          <UsageTracker />
           <ThemeWatcher />
         </div>
       </body>

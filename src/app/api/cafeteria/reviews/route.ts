@@ -12,6 +12,7 @@ import { RestaurantType } from '@/types';
 import { todayKST } from '@/lib/date-kst';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getProfileNickname } from '@/lib/db/profiles';
+import { trackUsage } from '@/lib/db/admin';
 
 const LOGIN_REQUIRED = { success: false, error: '학교 메일로 로그인한 뒤 이용할 수 있어요.', code: 'LOGIN_REQUIRED' };
 
@@ -104,6 +105,7 @@ export async function POST(req: NextRequest) {
       photoUrl: photoUrl || undefined,
     });
 
+    void trackUsage('review_write');
     return NextResponse.json({ success: true, data: created });
   } catch (error) {
     console.error('[reviews POST]', error);

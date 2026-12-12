@@ -8,11 +8,36 @@ import ThemeSelect from '@/components/my/ThemeSelect';
 import { getBookmarkedIds } from '@/lib/bookmarks';
 import { getKeywordAlerts } from '@/lib/keyword-alerts';
 import { getAlertSettings } from '@/lib/alert-settings';
-import { Bookmark, BellRing, MessageSquareText, Info, FileText, ShieldCheck, Star } from 'lucide-react';
+import { Bookmark, BellRing, MessageSquareText, Info, FileText, ShieldCheck, Star, LayoutDashboard } from 'lucide-react';
+import { useCurrentUser } from '@/lib/use-current-user';
+import { getCurrentAuthHeaders } from '@/lib/current-user';
 
 export default function MyPage() {
   const [bookmarkCount, setBookmarkCount] = useState(0);
   const [alertSummary, setAlertSummary] = useState('');
+  const { user } = useCurrentUser();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // 관리자 메뉴: 서버가 관리자라고 답할 때만 보임 (관리자 목록은 서버에만 있음)
+  useEffect(() => {
+    if (!user.isAuthenticated) {
+      setIsAdmin(false);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/me', { headers: await getCurrentAuthHeaders(), cache: 'no-store' });
+        const data = await res.json();
+        if (active) setIsAdmin(Boolean(data?.isAdmin));
+      } catch {
+        if (active) setIsAdmin(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user.isAuthenticated, user.id]);
 
   useEffect(() => {
     const load = () => {
@@ -44,6 +69,13 @@ export default function MyPage() {
             { href: '/my/notifications', label: '알림 설정', icon: BellRing, description: alertSummary || '공지 키워드 · 캘린더 D-Day' },
           ]}
         />
+
+        {isAdmin && (
+          <MenuList
+            title="운영"
+            items={[{ href: '/admin', label: '관리자 대시보드', icon: LayoutDashboard, description: '크롤링 상태 · 신고 · 자주 쓰는 기능' }]}
+          />
+        )}
 
         <ThemeSelect />
 

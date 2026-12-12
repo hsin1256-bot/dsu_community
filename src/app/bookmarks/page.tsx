@@ -49,7 +49,7 @@ export default function BookmarksPage() {
           <span>
             스크랩한 공지 <strong className="text-dongseo-700">{bookmarkedNotices.length}</strong>개
           </span>
-          <span className="text-[11px] text-slate-400">내 기기에 안전하게 보관됨</span>
+          <span className="text-[11px] text-slate-400">게시 6개월이 지난 공지는 사라져요</span>
         </div>
 
         {bookmarkedNotices.length === 0 ? (

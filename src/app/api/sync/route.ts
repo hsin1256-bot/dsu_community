@@ -5,6 +5,7 @@ import { isSyncableCategory, SYNCABLE_CATEGORIES } from '@/lib/dsu/notice-crawle
 import { getSupabaseAdmin } from '@/lib/supabase-client';
 import { isCronAuthorized } from '@/lib/cron-auth';
 import { sendKeywordNoticePushes, sendDdayPushes, PushRunResult } from '@/lib/push-sender';
+import { recordSyncRun, deleteExpiredNotices } from '@/lib/db/admin';
 
 /**
  * 예약 동기화 엔드포인트 (GitHub Actions / Vercel Cron 에서 호출)
@@ -63,7 +64,44 @@ async function handle(req: NextRequest) {
     push = { error: err instanceof Error ? err.message : String(err) };
   }
 
+  // 보관 기간(6개월)이 지난 공지 삭제
+  let retention: { cutoff: string; deleted: number } | { error: string } | undefined;
+  if (notices) {
+    try {
+      retention = await deleteExpiredNotices();
+    } catch (err) {
+      retention = { error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
   const hasError = [...(notices || []), ...(schedules || [])].some((r) => r.error);
+
+  // 관리자 대시보드용 실행 기록
+  const started = new Date(startedAt);
+  if (notices) {
+    const errs = notices.filter((r) => r.error).map((r) => `${r.category}: ${r.error}`);
+    await recordSyncRun({
+      job: 'notices',
+      source: 'api',
+      startedAt: started,
+      ok: errs.length === 0,
+      summary: {
+        categories: notices.map(({ newNotices, ...r }) => ({ ...r, newCount: newNotices.length })),
+        newCount: notices.reduce((n, r) => n + r.newNotices.length, 0),
+        backlog,
+        retention,
+        push,
+      },
+      error: errs.join(' / ') || null,
+    }).catch(() => {});
+  }
+  if (schedules) {
+    const errs = schedules.filter((r) => r.error).map((r) => `${r.year}: ${r.error}`);
+    await recordSyncRun({ job: 'schedules', source: 'api', startedAt: started, ok: errs.length === 0, summary: { years: schedules }, error: errs.join(' / ') || null }).catch(() => {});
+  }
+  if (job === 'dday-push') {
+    await recordSyncRun({ job: 'dday-push', source: 'api', startedAt: started, ok: !(push && 'error' in push), summary: { ...(push || {}) } }).catch(() => {});
+  }
   return NextResponse.json(
     {
       success: !hasError,
@@ -71,6 +109,7 @@ async function handle(req: NextRequest) {
       // 응답에는 공지 본문을 싣지 않음
       notices: notices?.map(({ newNotices, ...r }) => ({ ...r, newCount: newNotices.length })),
       backlog,
+      retention,
       schedules,
       push,
     },
