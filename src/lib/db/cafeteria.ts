@@ -359,3 +359,18 @@ export function isOwnReviewPhotoUrl(url: string): boolean {
   const prefix = `${base.replace(/\/$/, '')}/storage/v1/object/public/${REVIEW_PHOTOS_BUCKET}/reviews/`;
   return url.startsWith(prefix) && !url.includes('..');
 }
+
+/** 내 리뷰 (서버 전용, 최신순). user_id 는 서버가 확인한 로그인 사용자 id 만 넘겨야 함 */
+export async function getReviewsByUser(userId: string, limit = 100): Promise<MealReview[]> {
+  assertServerOnlyWrite('getReviewsByUser');
+  const admin = getSupabaseAdmin();
+  if (!admin) return [];
+  const { data, error } = await admin
+    .from('meal_reviews')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new Error('내 리뷰를 불러오지 못했습니다.');
+  return (data as MealReviewRow[]).map(fromReviewRow);
+}

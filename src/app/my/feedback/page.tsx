@@ -65,7 +65,7 @@ export default function FeedbackPage() {
               setMessage('');
               setStatus('idle');
             }}
-            className="mt-6 px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold"
+            className="mt-6 px-4 py-2 bg-ink text-white dark:bg-[#334155] rounded-xl text-xs font-bold"
           >
             추가로 보내기
           </button>

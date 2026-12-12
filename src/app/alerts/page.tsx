@@ -65,7 +65,7 @@ export default function AlertsPage() {
                           </span>
                           <span
                             className={`text-xs font-black px-2 py-0.5 rounded-md shrink-0 ${
-                              a.daysLeft <= 1 ? 'bg-rose-500 text-white' : 'bg-amber-400 text-slate-900'
+                              a.daysLeft <= 1 ? 'bg-rose-500 text-white' : 'bg-amber-400 text-ink'
                             }`}
                           >
                             {ddayLabel(a.daysLeft)}

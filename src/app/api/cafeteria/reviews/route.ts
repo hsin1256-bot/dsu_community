@@ -11,6 +11,7 @@ import { getCurrentUser } from '@/lib/current-user';
 import { RestaurantType } from '@/types';
 import { todayKST } from '@/lib/date-kst';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { getProfileNickname } from '@/lib/db/profiles';
 import { trackUsage } from '@/lib/db/admin';
 
 const LOGIN_REQUIRED = { success: false, error: '학교 메일로 로그인한 뒤 이용할 수 있어요.', code: 'LOGIN_REQUIRED' };
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => ({}));
-    const { menuId, restaurant, menuName, nickname, rating, comment, photoUrl } = body ?? {};
+    const { menuId, restaurant, menuName, rating, comment, photoUrl } = body ?? {};
     const ratingNum = Number(rating);
 
     if (!Number.isInteger(ratingNum) || ratingNum < 1 || ratingNum > 5) {
@@ -81,19 +82,14 @@ export async function POST(req: NextRequest) {
     if (!isNonEmptyString(menuId, 64) || !RESTAURANTS.includes(restaurant)) {
       return NextResponse.json({ success: false, error: '메뉴 정보가 올바르지 않습니다.' }, { status: 400 });
     }
-    if (nickname !== undefined && nickname !== '' && !isNonEmptyString(nickname, LIMITS.nickname)) {
-      return NextResponse.json(
-        { success: false, error: `닉네임은 ${LIMITS.nickname}자 이하로 입력해 주세요.` },
-        { status: 400 }
-      );
-    }
     // 사진은 우리 /upload API 로 올린 Storage 주소만 허용 (외부 추적 이미지·data: URL 차단)
     if (photoUrl && (typeof photoUrl !== 'string' || !isOwnReviewPhotoUrl(photoUrl))) {
       return NextResponse.json({ success: false, error: '사진은 앱에서 업로드한 이미지만 첨부할 수 있습니다.' }, { status: 400 });
     }
 
     // 이메일 등 사용자 정보는 요청 본문이 아니라 검증된 로그인 토큰에서만 가져옴
-    const resolvedNickname = (typeof nickname === 'string' && nickname.trim()) || currentUser.nickname || '동서대 학우';
+    // 닉네임은 요청 본문이 아니라 계정에 저장된 값으로 고정 (profiles → 없으면 user_metadata)
+    const resolvedNickname = (await getProfileNickname(currentUser.id)) || currentUser.nickname || '동서대 학우';
     const masked = maskDongseoEmail(currentUser.email || undefined, resolvedNickname);
 
     const created = await addMealReview({

@@ -41,7 +41,6 @@ export default function ReviewModal({
   // 작성 폼 상태
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
-  const [nickname, setNickname] = useState('');
   const [selectedMenuId, setSelectedMenuId] = useState<string>('');
   const [comment, setComment] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string>('');
@@ -76,12 +75,6 @@ export default function ReviewModal({
     }
   }, [isOpen, menu, availableMenus]);
 
-  // 로그인 사용자의 닉네임을 기본값으로
-  useEffect(() => {
-    if (isOpen && user.isAuthenticated && user.nickname) {
-      setNickname((prev) => prev || user.nickname);
-    }
-  }, [isOpen, user.isAuthenticated, user.nickname]);
 
   if (!isOpen) return null;
 
@@ -179,7 +172,6 @@ export default function ReviewModal({
           restaurant,
           menuId: submitMenu.id,
           menuName: submitMenu.name || displayMenuName,
-          nickname: nickname.trim() || user.nickname,
           rating,
           comment: comment.trim(),
           photoUrl: photoUrl || undefined,
@@ -494,19 +486,15 @@ export default function ReviewModal({
               {/* 1. + 닉네임 - 메뉴 */}
               <div className="space-y-1.5">
                 <label className="block text-[11px] font-bold text-slate-700">
-                  닉네임 & 메뉴 선택
+                  작성자 & 메뉴 선택
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="flex items-center bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus-within:ring-2 focus-within:ring-dongseo-700 focus-within:border-transparent">
+                  <div
+                    className="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2"
+                    title="리뷰는 계정 닉네임으로 올라가요. 닉네임은 마이 탭에서 바꿀 수 있어요."
+                  >
                     <User className="w-3.5 h-3.5 text-slate-400 mr-1.5 shrink-0" />
-                    <input
-                      type="text"
-                      placeholder="닉네임 (ex: 이승민)"
-                      value={nickname}
-                      maxLength={20}
-                      onChange={(e) => setNickname(e.target.value)}
-                      className="w-full text-xs bg-transparent focus:outline-none text-slate-800 placeholder-slate-400 font-medium"
-                    />
+                    <span className="text-xs font-bold text-slate-800 truncate">{user.nickname}</span>
                   </div>
 
                   <div className="flex items-center bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus-within:ring-2 focus-within:ring-dongseo-700 focus-within:border-transparent">

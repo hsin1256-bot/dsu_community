@@ -335,7 +335,7 @@ export default function CafeteriaMap({
             onClick={() => setMapType(mapType === 'standard' ? 'satellite' : 'standard')}
             className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition border ${
               mapType === 'satellite'
-                ? 'bg-slate-800 text-white border-slate-700'
+                ? 'bg-ink text-white border-ink dark:bg-[#334155]'
                 : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
             }`}
           >

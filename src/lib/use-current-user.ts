@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase-client';
 import { CurrentUser, GUEST_USER, formatSupabaseUser } from '@/lib/current-user';
 import { isAllowedEmail } from '@/lib/auth-domain';
+import { checkNickname, isNicknameAvailable, NICKNAME_TAKEN_MESSAGE } from '@/lib/nickname';
 
 /**
  * 현재 로그인 상태를 구독하는 훅. 로그인·로그아웃·닉네임 변경 시 자동으로 갱신됩니다.
@@ -47,11 +48,21 @@ export async function signOut(): Promise<void> {
   await supabase?.auth.signOut();
 }
 
-/** 닉네임 변경 (Supabase user_metadata). 리뷰 작성 시 기본 닉네임으로 쓰입니다. */
+/** 닉네임 변경 (Supabase user_metadata). 중복이면 DB 가 거부합니다. 이미 쓴 리뷰의 닉네임은 바뀌지 않습니다. */
 export async function updateNickname(nickname: string): Promise<void> {
   if (!supabase) throw new Error('로그인 서버에 연결할 수 없어요.');
   const value = nickname.trim();
-  if (value.length < 1 || value.length > 20) throw new Error('닉네임은 1~20자로 입력해 주세요.');
+  const problem = checkNickname(value);
+  if (problem) throw new Error(problem);
+  if ((await isNicknameAvailable(value)) === false) {
+    // 내 현재 닉네임과 같으면(대소문자만 바꾸는 경우 등) DB 가 판단하도록 그대로 진행
+    const { data } = await supabase.auth.getUser();
+    const mine = String(data.user?.user_metadata?.nickname || '').trim().toLowerCase();
+    if (mine !== value.toLowerCase()) throw new Error(NICKNAME_TAKEN_MESSAGE);
+  }
   const { error } = await supabase.auth.updateUser({ data: { nickname: value } });
-  if (error) throw new Error('닉네임을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  if (error) {
+    if ((await isNicknameAvailable(value)) === false) throw new Error(NICKNAME_TAKEN_MESSAGE);
+    throw new Error('닉네임을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  }
 }

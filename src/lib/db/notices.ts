@@ -173,12 +173,12 @@ export async function getNoticesLastUpdatedAt(): Promise<string | null> {
 export async function getNoticesNeedingSummary(
   limit: number,
   touchedBefore: string
-): Promise<{ id: string; rawTitle: string; contentText: string; hasImages: boolean }[]> {
+): Promise<{ id: string; rawTitle: string; contentText: string; hasImages: boolean; date: string }[]> {
   const admin = getSupabaseAdmin();
   if (!admin || limit <= 0) return [];
   const { data, error } = await admin
     .from('notices')
-    .select('id,title,raw_title,content_text,content_html')
+    .select('id,title,raw_title,content_text,content_html,date')
     .in('ai_status', ['pending', 'failed'])
     .lt('updated_at', touchedBefore)
     .order('updated_at', { ascending: true })
@@ -189,6 +189,7 @@ export async function getNoticesNeedingSummary(
     rawTitle: r.raw_title || r.title,
     contentText: r.content_text || '',
     hasImages: /<img\b/i.test(r.content_html || ''),
+    date: r.date,
   }));
 }
 

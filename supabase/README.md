@@ -14,6 +14,7 @@
 | 10 | `20261203000001_restrict_signup_to_dongseo.sql` | 학교 메일(@dongseo.ac.kr)만 가입 허용 (`auth.users` 트리거) |
 | 11 | `20261203000002_create_push_subscriptions.sql` | 휴대폰 푸시 알림 구독 (서버 전용) |
 | 12 | `20261207000001_create_rate_limits.sql` | 요청 횟수 제한 (서버 전용 `rate_limit_hit()`, 기록은 하루 뒤 삭제) |
+| 13 | `20261210000001_unique_nicknames.sql` | 닉네임 중복 방지 (`profiles` 고유 제약 + `auth.users` 트리거, `nickname_available()`) |
 | 14 | `20261210000002_admin_sync_runs_usage.sql` | 관리자 대시보드: 동기화 실행 기록 `sync_runs`, 기능 이용 집계 `usage_daily` + `track_usage()` (서버 전용) |
 
 ## 권한 원칙
