@@ -3,6 +3,8 @@ import 'leaflet/dist/leaflet.css';
 import './globals.css';
 import BottomNav from '@/components/BottomNav';
 import PushPrefsSync from '@/components/PushPrefsSync';
+import ThemeWatcher from '@/components/ThemeWatcher';
+import { THEME_INIT_SCRIPT } from '@/lib/theme';
 
 export const metadata: Metadata = {
   title: '동서대학교 통합 캠퍼스',
@@ -36,8 +38,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ko">
+    <html lang="ko" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
       <body>
@@ -45,6 +48,7 @@ export default function RootLayout({
           {children}
           <BottomNav />
           <PushPrefsSync />
+          <ThemeWatcher />
         </div>
       </body>
     </html>

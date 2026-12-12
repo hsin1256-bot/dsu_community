@@ -303,7 +303,7 @@ export default function NoticeDetailPage() {
               </button>
             ) : (
               <div
-                className="prose prose-sm max-w-none text-slate-800 leading-relaxed break-words [&_img]:rounded-xl [&_img]:my-3 [&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:bg-slate-100 [&_th]:p-2 [&_td]:p-2 [&_td]:border [&_td]:border-slate-200 overflow-x-auto"
+                className="notice-html prose prose-sm max-w-none text-slate-800 leading-relaxed break-words [&_img]:rounded-xl [&_img]:my-3 [&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:bg-slate-100 [&_th]:p-2 [&_td]:p-2 [&_td]:border [&_td]:border-slate-200 overflow-x-auto"
                 dangerouslySetInnerHTML={{ __html: notice.contentHtml }}
               />
             )
