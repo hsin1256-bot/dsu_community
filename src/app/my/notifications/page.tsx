@@ -125,7 +125,7 @@ export default function NotificationSettingsPage() {
           <Info className="w-4 h-4 text-slate-400 shrink-0" />
           <span>
             설정에 맞는 공지와 일정이 상단 <Bell className="inline w-3 h-3" /> <strong>알림함</strong>에 모여요. 푸시 알림을 켜면 앱을 닫아도
-            휴대폰으로 받아요. 설정은 이 기기에 저장돼요.
+            휴대폰으로 받아요. 설정은 이 기기에 저장되고, 로그인하면 계정에도 저장돼 다른 기기에서 이어져요.
           </span>
         </p>
 

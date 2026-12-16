@@ -32,6 +32,8 @@ function loadPersonalSchedules(): CustomSchedule[] {
 function savePersonalSchedules(list: CustomSchedule[]) {
   try {
     localStorage.setItem(PERSONAL_STORAGE_KEY, JSON.stringify(list));
+    // 로그인했으면 계정에도 저장 (AccountSync)
+    window.dispatchEvent(new Event('dsu_personal_schedules_updated'));
   } catch (e) {
     console.error('개인 일정 저장 실패', e);
   }
@@ -42,7 +44,7 @@ function formatSyncedAt(iso: string) {
 }
 
 export default function SchedulePage() {
-  // 학교 학사일정(DB)과 개인 일정(localStorage)을 따로 관리 → 한쪽이 실패해도 다른 쪽은 항상 보임
+  // 학교 학사일정(DB)과 개인 일정(localStorage, 로그인하면 계정에도)을 따로 관리 → 한쪽이 실패해도 다른 쪽은 항상 보임
   const [academicSchedules, setAcademicSchedules] = useState<CustomSchedule[]>([]);
   const [personalSchedules, setPersonalSchedules] = useState<CustomSchedule[]>([]);
   const schedules = useMemo(() => [...academicSchedules, ...personalSchedules], [academicSchedules, personalSchedules]);

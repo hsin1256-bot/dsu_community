@@ -24,7 +24,7 @@ export default function ProfileCard() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold text-slate-900">게스트</p>
-          <p className="text-[11px] text-slate-400 leading-relaxed">학교 메일로 가입·로그인하면 학식 리뷰를 쓸 수 있어요.</p>
+          <p className="text-[11px] text-slate-400 leading-relaxed">로그인하면 학식 리뷰를 쓸 수 있고, 보관함·일정·알림 설정이 계정에 저장돼요.</p>
         </div>
         <Link
           href="/login?next=/my"
