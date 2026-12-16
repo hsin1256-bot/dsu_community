@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase-client';
 import { CurrentUser, GUEST_USER, formatSupabaseUser } from '@/lib/current-user';
 import { isAllowedEmail } from '@/lib/auth-domain';
+import { flushAccountSync } from '@/lib/account-sync';
 import { checkNickname, isNicknameAvailable, NICKNAME_TAKEN_MESSAGE } from '@/lib/nickname';
 
 /**
@@ -44,7 +45,9 @@ export function useCurrentUser(): { user: CurrentUser; loading: boolean } {
   return { user, loading };
 }
 
+/** 로그아웃. 아직 계정에 못 보낸 변경을 먼저 저장한 뒤 나감 (이 기기의 보관함·일정은 AccountSync 가 지움) */
 export async function signOut(): Promise<void> {
+  await flushAccountSync();
   await supabase?.auth.signOut();
 }
 
